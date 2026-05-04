@@ -1,0 +1,3293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>APA ARCADE — 8th Grade Coding Practice</title>
+<meta name="description" content="Practice Python, data viz, PII, and cybersecurity in a retro arcade. 7 games. APA 8th grade coding.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --bg: #050015;
+  --bg-deep: #02000a;
+  --bg-soft: #0c0420;
+  --pink: #ff2d95;
+  --pink-glow: #ff70c0;
+  --cyan: #00f0ff;
+  --cyan-glow: #6effff;
+  --yellow: #ffe44d;
+  --green: #00ff88;
+  --orange: #ff9900;
+  --red: #ff3838;
+  --purple: #b066ff;
+  --ink: #f0e9ff;
+  --ink-dim: #8b7da8;
+  --line: #2a1850;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'VT323', monospace;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 18px;
+  line-height: 1.4;
+  overflow-x: hidden;
+  min-height: 100vh;
+  position: relative;
+}
+
+/* CRT scanlines + vignette */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0) 0px,
+      rgba(0, 0, 0, 0) 2px,
+      rgba(0, 240, 255, 0.025) 2px,
+      rgba(0, 240, 255, 0.025) 3px
+    );
+  pointer-events: none;
+  z-index: 100;
+  mix-blend-mode: screen;
+}
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.6) 100%);
+  pointer-events: none;
+  z-index: 99;
+}
+
+/* Subtle grid backdrop */
+.grid-bg {
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 45, 149, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 240, 255, 0.06) 1px, transparent 1px);
+  background-size: 50px 50px;
+  background-position: 0 0;
+  pointer-events: none;
+  z-index: 0;
+  mask-image: radial-gradient(ellipse at center, black 30%, transparent 80%);
+}
+
+/* ============ TYPOGRAPHY ============ */
+.pixel { font-family: 'Press Start 2P', cursive; line-height: 1.5; }
+.terminal { font-family: 'VT323', monospace; }
+.code { font-family: 'JetBrains Mono', monospace; }
+
+h1.pixel { letter-spacing: 0.04em; }
+
+/* Glow text utilities */
+.glow-pink { color: var(--pink); text-shadow: 0 0 10px var(--pink), 0 0 20px var(--pink); }
+.glow-cyan { color: var(--cyan); text-shadow: 0 0 10px var(--cyan), 0 0 20px var(--cyan); }
+.glow-yellow { color: var(--yellow); text-shadow: 0 0 8px var(--yellow), 0 0 16px var(--yellow); }
+.glow-green { color: var(--green); text-shadow: 0 0 8px var(--green), 0 0 16px var(--green); }
+.glow-red { color: var(--red); text-shadow: 0 0 8px var(--red), 0 0 16px var(--red); }
+
+/* ============ APP CHROME ============ */
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: rgba(5, 0, 21, 0.92);
+  border-bottom: 2px solid var(--pink);
+  box-shadow: 0 0 20px rgba(255, 45, 149, 0.4);
+  backdrop-filter: blur(6px);
+}
+.app-header-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.app-title {
+  font-family: 'Press Start 2P', cursive;
+  font-size: 14px;
+  color: var(--pink);
+  text-shadow: 0 0 10px var(--pink);
+  letter-spacing: 0.05em;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.app-title .blink {
+  width: 12px; height: 12px;
+  background: var(--cyan);
+  border-radius: 50%;
+  box-shadow: 0 0 10px var(--cyan);
+  animation: blink 1.2s infinite;
+}
+@keyframes blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0.2; }
+}
+.back-btn {
+  font-family: 'Press Start 2P', cursive;
+  font-size: 10px;
+  background: transparent;
+  color: var(--cyan);
+  border: 2px solid var(--cyan);
+  padding: 8px 14px;
+  cursor: pointer;
+  letter-spacing: 0.05em;
+  transition: all 0.15s;
+  box-shadow: 0 0 8px rgba(0, 240, 255, 0.4);
+}
+.back-btn:hover {
+  background: var(--cyan);
+  color: var(--bg);
+  box-shadow: 0 0 16px var(--cyan);
+}
+.back-btn.hidden { visibility: hidden; }
+
+/* ============ SCREEN ROUTER ============ */
+.screen { display: none; }
+.screen.active { display: block; }
+
+main {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 30px 24px 80px;
+  position: relative;
+  z-index: 1;
+}
+
+/* ============ HOME / ARCADE HALL ============ */
+.hero-block {
+  text-align: center;
+  padding: 50px 0 60px;
+  position: relative;
+}
+.hero-marquee {
+  font-family: 'Press Start 2P', cursive;
+  font-size: clamp(28px, 6vw, 64px);
+  color: var(--pink);
+  text-shadow:
+    0 0 12px var(--pink),
+    0 0 24px var(--pink),
+    0 0 48px var(--pink);
+  letter-spacing: 0.04em;
+  margin-bottom: 18px;
+  animation: marquee-flicker 4s infinite;
+}
+@keyframes marquee-flicker {
+  0%, 96%, 100% { opacity: 1; }
+  97%, 99% { opacity: 0.7; }
+  98% { opacity: 1; }
+}
+.hero-sub {
+  font-family: 'VT323', monospace;
+  font-size: 22px;
+  color: var(--cyan);
+  text-shadow: 0 0 8px var(--cyan);
+  letter-spacing: 0.03em;
+  margin-bottom: 8px;
+}
+.hero-sub-2 {
+  font-family: 'VT323', monospace;
+  font-size: 19px;
+  color: var(--ink-dim);
+  letter-spacing: 0.04em;
+}
+.coin-line {
+  margin-top: 26px;
+  font-family: 'Press Start 2P', cursive;
+  font-size: 11px;
+  color: var(--yellow);
+  text-shadow: 0 0 8px var(--yellow);
+  letter-spacing: 0.1em;
+  animation: blink-slow 2s infinite;
+}
+@keyframes blink-slow {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0.4; }
+}
+
+/* Cabinet grid */
+.cabinet-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 28px;
+  margin-top: 30px;
+}
+.cabinet {
+  position: relative;
+  cursor: pointer;
+  border: 3px solid var(--line);
+  border-radius: 8px 8px 4px 4px;
+  background: linear-gradient(180deg, var(--bg-soft) 0%, var(--bg-deep) 100%);
+  padding: 0;
+  overflow: hidden;
+  transition: all 0.25s ease;
+  box-shadow: 0 4px 0 var(--line), 0 0 0 rgba(0,0,0,0);
+}
+.cabinet:hover {
+  transform: translateY(-4px);
+  border-color: var(--pink);
+  box-shadow: 0 8px 0 var(--line), 0 0 30px rgba(255, 45, 149, 0.5);
+}
+.cabinet-marquee {
+  font-family: 'Press Start 2P', cursive;
+  font-size: 11px;
+  text-align: center;
+  padding: 14px 10px;
+  background: var(--bg-deep);
+  border-bottom: 2px solid var(--line);
+  letter-spacing: 0.03em;
+  line-height: 1.6;
+}
+.cabinet-screen {
+  background: var(--bg-deep);
+  height: 180px;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-bottom: 2px solid var(--line);
+}
+.cabinet-screen .icon {
+  font-size: 64px;
+  filter: drop-shadow(0 0 12px currentColor);
+  animation: float 3s ease-in-out infinite;
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.cabinet-screen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(0,0,0,0) 0px,
+    rgba(0,0,0,0) 2px,
+    rgba(0,0,0,0.15) 2px,
+    rgba(0,0,0,0.15) 3px
+  );
+  pointer-events: none;
+}
+.cabinet-info {
+  padding: 14px 16px;
+  background: var(--bg-soft);
+}
+.cabinet-info .topic {
+  font-family: 'VT323', monospace;
+  font-size: 16px;
+  color: var(--cyan);
+  letter-spacing: 0.05em;
+  margin-bottom: 4px;
+  text-transform: uppercase;
+}
+.cabinet-info .desc {
+  font-family: 'VT323', monospace;
+  font-size: 17px;
+  color: var(--ink);
+  line-height: 1.3;
+  margin-bottom: 10px;
+}
+.cabinet-info .hi-score {
+  font-family: 'Press Start 2P', cursive;
+  font-size: 9px;
+  color: var(--yellow);
+  letter-spacing: 0.05em;
+  display: flex;
+  justify-content: space-between;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+}
+.cabinet-info .hi-score .label { color: var(--ink-dim); }
+
+/* Cabinet color variants */
+.cabinet[data-color="pink"] .cabinet-marquee { color: var(--pink); text-shadow: 0 0 8px var(--pink); }
+.cabinet[data-color="pink"] .icon { color: var(--pink); }
+.cabinet[data-color="cyan"] .cabinet-marquee { color: var(--cyan); text-shadow: 0 0 8px var(--cyan); }
+.cabinet[data-color="cyan"] .icon { color: var(--cyan); }
+.cabinet[data-color="yellow"] .cabinet-marquee { color: var(--yellow); text-shadow: 0 0 8px var(--yellow); }
+.cabinet[data-color="yellow"] .icon { color: var(--yellow); }
+.cabinet[data-color="green"] .cabinet-marquee { color: var(--green); text-shadow: 0 0 8px var(--green); }
+.cabinet[data-color="green"] .icon { color: var(--green); }
+.cabinet[data-color="purple"] .cabinet-marquee { color: var(--purple); text-shadow: 0 0 8px var(--purple); }
+.cabinet[data-color="purple"] .icon { color: var(--purple); }
+.cabinet[data-color="orange"] .cabinet-marquee { color: var(--orange); text-shadow: 0 0 8px var(--orange); }
+.cabinet[data-color="orange"] .icon { color: var(--orange); }
+.cabinet[data-color="red"] .cabinet-marquee { color: var(--red); text-shadow: 0 0 8px var(--red); }
+.cabinet[data-color="red"] .icon { color: var(--red); }
+
+/* ============ GAME COMMON UI ============ */
+.game-screen {
+  padding: 20px 0;
+}
+.game-title {
+  font-family: 'Press Start 2P', cursive;
+  font-size: clamp(20px, 4vw, 32px);
+  text-align: center;
+  margin-bottom: 6px;
+  letter-spacing: 0.04em;
+}
+.game-tagline {
+  font-family: 'VT323', monospace;
+  font-size: 19px;
+  color: var(--ink-dim);
+  text-align: center;
+  margin-bottom: 30px;
+}
+.hud {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 20px;
+  background: var(--bg-soft);
+  border: 2px solid var(--line);
+  border-radius: 6px;
+  margin-bottom: 22px;
+  flex-wrap: wrap;
+}
+.hud-item {
+  font-family: 'Press Start 2P', cursive;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+}
+.hud-label {
+  color: var(--ink-dim);
+  margin-right: 8px;
+}
+.hud-value {
+  font-size: 14px;
+}
+.hud-lives { color: var(--red); }
+.hud-score { color: var(--yellow); }
+.hud-time { color: var(--cyan); }
+.hud-combo { color: var(--green); }
+.hud-level { color: var(--pink); }
+
+/* Lives as hearts */
+.lives-icons {
+  display: inline-flex;
+  gap: 4px;
+}
+.heart {
+  width: 14px; height: 14px;
+  background: var(--red);
+  display: inline-block;
+  position: relative;
+  filter: drop-shadow(0 0 4px var(--red));
+  clip-path: polygon(50% 100%, 5% 40%, 5% 20%, 25% 0%, 50% 25%, 75% 0%, 95% 20%, 95% 40%);
+}
+.heart.dim { background: var(--line); filter: none; }
+
+/* Game stage box */
+.stage {
+  background: var(--bg-deep);
+  border: 2px solid var(--line);
+  border-radius: 6px;
+  padding: 30px;
+  min-height: 360px;
+  position: relative;
+}
+.stage.glow-border {
+  border-color: var(--cyan);
+  box-shadow: 0 0 20px rgba(0, 240, 255, 0.3);
+}
+
+/* Common buttons */
+.arc-btn {
+  font-family: 'Press Start 2P', cursive;
+  font-size: 12px;
+  background: transparent;
+  color: var(--ink);
+  border: 2px solid var(--cyan);
+  padding: 14px 24px;
+  cursor: pointer;
+  letter-spacing: 0.05em;
+  transition: all 0.15s;
+  text-transform: uppercase;
+  box-shadow: 0 0 10px rgba(0, 240, 255, 0.3);
+  text-align: center;
+}
+.arc-btn:hover:not(:disabled) {
+  background: var(--cyan);
+  color: var(--bg);
+  box-shadow: 0 0 20px var(--cyan);
+  transform: scale(1.02);
+}
+.arc-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.arc-btn.pink { border-color: var(--pink); color: var(--pink); box-shadow: 0 0 10px rgba(255, 45, 149, 0.4); }
+.arc-btn.pink:hover:not(:disabled) { background: var(--pink); color: var(--bg); box-shadow: 0 0 20px var(--pink); }
+.arc-btn.yellow { border-color: var(--yellow); color: var(--yellow); }
+.arc-btn.yellow:hover:not(:disabled) { background: var(--yellow); color: var(--bg); }
+.arc-btn.green { border-color: var(--green); color: var(--green); }
+.arc-btn.green:hover:not(:disabled) { background: var(--green); color: var(--bg); }
+.arc-btn.big {
+  font-size: 16px;
+  padding: 20px 38px;
+}
+
+/* Title screen common */
+.title-screen {
+  text-align: center;
+  padding: 50px 20px;
+}
+.title-screen .game-icon {
+  font-size: 90px;
+  margin-bottom: 24px;
+  filter: drop-shadow(0 0 16px currentColor);
+}
+.title-screen .how {
+  font-family: 'VT323', monospace;
+  font-size: 19px;
+  color: var(--ink);
+  max-width: 540px;
+  margin: 18px auto 30px;
+  line-height: 1.5;
+}
+.title-screen .controls {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  color: var(--cyan);
+  background: var(--bg-deep);
+  border: 1px dashed var(--cyan);
+  padding: 14px 20px;
+  border-radius: 4px;
+  display: inline-block;
+  margin-bottom: 28px;
+  text-align: left;
+}
+.title-screen .controls .row { display: flex; gap: 14px; margin: 4px 0; }
+.title-screen .controls .key {
+  background: var(--bg-soft);
+  border: 1px solid var(--cyan);
+  padding: 2px 8px;
+  border-radius: 3px;
+  color: var(--cyan);
+  font-weight: 700;
+  min-width: 28px;
+  text-align: center;
+}
+
+/* Game over screen */
+.gameover-screen {
+  text-align: center;
+  padding: 50px 20px;
+}
+.gameover-screen .big-text {
+  font-family: 'Press Start 2P', cursive;
+  font-size: clamp(24px, 5vw, 40px);
+  color: var(--red);
+  text-shadow: 0 0 16px var(--red);
+  margin-bottom: 30px;
+  letter-spacing: 0.04em;
+}
+.gameover-screen .final-score {
+  font-family: 'Press Start 2P', cursive;
+  font-size: 18px;
+  color: var(--yellow);
+  margin: 10px 0;
+}
+.gameover-screen .new-best {
+  font-family: 'Press Start 2P', cursive;
+  font-size: 14px;
+  color: var(--green);
+  text-shadow: 0 0 10px var(--green);
+  margin: 14px 0 28px;
+  animation: blink 1s infinite;
+}
+.gameover-screen .stats {
+  display: flex;
+  justify-content: center;
+  gap: 30px;
+  margin: 24px 0;
+  flex-wrap: wrap;
+}
+.gameover-screen .stat {
+  font-family: 'VT323', monospace;
+  font-size: 18px;
+  color: var(--ink-dim);
+}
+.gameover-screen .stat .v {
+  color: var(--cyan);
+  font-size: 28px;
+  display: block;
+}
+.btn-row {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+/* ============ FOOTER ============ */
+footer {
+  text-align: center;
+  padding: 40px 20px 30px;
+  position: relative;
+  z-index: 1;
+}
+footer p {
+  font-family: 'VT323', monospace;
+  font-size: 16px;
+  color: var(--ink-dim);
+  letter-spacing: 0.04em;
+}
+footer p + p { margin-top: 4px; }
+footer .insert-coin {
+  color: var(--yellow);
+  margin-top: 10px;
+  letter-spacing: 0.1em;
+}
+
+/* ============ ANIMATIONS ============ */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+.shake { animation: shake 0.4s; }
+@keyframes pop {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+.pop { animation: pop 0.3s; }
+
+/* ============ SELECTION ============ */
+::selection { background: var(--pink); color: var(--bg); }
+
+/* ============ RESPONSIVE ============ */
+@media (max-width: 600px) {
+  .hud { gap: 8px; padding: 10px 14px; }
+  .hud-item { font-size: 9px; }
+  .hud-value { font-size: 11px; }
+  .stage { padding: 18px; min-height: 320px; }
+  .arc-btn { font-size: 10px; padding: 12px 18px; }
+  .arc-btn.big { font-size: 13px; padding: 16px 24px; }
+}
+
+/* ===========================================
+   GAME-SPECIFIC STYLES — embedded below
+   =========================================== */
+
+/* TRACE SPRINT */
+.trace-code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 16px;
+  background: var(--bg-deep);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--cyan);
+  padding: 18px 22px;
+  border-radius: 4px;
+  white-space: pre;
+  margin: 20px 0 24px;
+  color: var(--ink);
+  line-height: 1.5;
+  overflow-x: auto;
+}
+.trace-prompt {
+  font-family: 'VT323', monospace;
+  font-size: 22px;
+  color: var(--cyan);
+  text-shadow: 0 0 6px var(--cyan);
+  text-align: center;
+  margin-bottom: 16px;
+}
+.trace-options {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+.trace-option {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 14px;
+  background: var(--bg-soft);
+  border: 2px solid var(--line);
+  padding: 16px 18px;
+  cursor: pointer;
+  text-align: center;
+  border-radius: 4px;
+  transition: all 0.15s;
+  color: var(--ink);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.trace-option:hover:not(.disabled) {
+  border-color: var(--cyan);
+  background: rgba(0, 240, 255, 0.08);
+}
+.trace-option .key-hint {
+  display: inline-block;
+  font-family: 'Press Start 2P', cursive;
+  font-size: 10px;
+  background: var(--bg-deep);
+  border: 1px solid var(--cyan);
+  color: var(--cyan);
+  padding: 3px 7px;
+  border-radius: 3px;
+  margin-right: 10px;
+}
+.trace-option.correct {
+  border-color: var(--green);
+  background: rgba(0, 255, 136, 0.15);
+  box-shadow: 0 0 16px rgba(0, 255, 136, 0.4);
+}
+.trace-option.wrong {
+  border-color: var(--red);
+  background: rgba(255, 56, 56, 0.15);
+}
+.trace-option.disabled { cursor: not-allowed; opacity: 0.6; }
+.trace-progress {
+  font-family: 'VT323', monospace;
+  font-size: 16px;
+  color: var(--ink-dim);
+  text-align: center;
+  margin-bottom: 8px;
+  letter-spacing: 0.05em;
+}
+.trace-feedback {
+  margin-top: 16px;
+  font-family: 'VT323', monospace;
+  font-size: 18px;
+  text-align: center;
+  min-height: 28px;
+}
+.trace-feedback.right { color: var(--green); text-shadow: 0 0 8px var(--green); }
+.trace-feedback.miss { color: var(--red); }
+
+/* BUG SQUASH */
+.bug-code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 15px;
+  background: var(--bg-deep);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 14px 0;
+  margin: 18px 0;
+  line-height: 1.7;
+}
+.bug-line {
+  display: flex;
+  padding: 4px 18px;
+  cursor: pointer;
+  transition: background 0.12s;
+}
+.bug-line:hover {
+  background: rgba(0, 240, 255, 0.08);
+}
+.bug-line.disabled { cursor: not-allowed; }
+.bug-line.disabled:hover { background: transparent; }
+.bug-line .ln {
+  color: var(--ink-dim);
+  display: inline-block;
+  width: 28px;
+  text-align: right;
+  margin-right: 18px;
+  user-select: none;
+}
+.bug-line .lc { color: var(--ink); white-space: pre; }
+.bug-line.found-bug {
+  background: rgba(255, 56, 56, 0.2);
+  border-left: 3px solid var(--red);
+  padding-left: 15px;
+}
+.bug-line.found-bug .ln { color: var(--red); }
+.bug-line.correct-pick {
+  background: rgba(0, 255, 136, 0.2);
+  border-left: 3px solid var(--green);
+  padding-left: 15px;
+}
+.bug-line.correct-pick .ln { color: var(--green); }
+.bug-explanation {
+  font-family: 'VT323', monospace;
+  font-size: 18px;
+  color: var(--cyan);
+  background: rgba(0, 240, 255, 0.06);
+  border-left: 3px solid var(--cyan);
+  padding: 12px 18px;
+  border-radius: 0 4px 4px 0;
+  margin-top: 16px;
+}
+.bug-instruction {
+  font-family: 'VT323', monospace;
+  font-size: 19px;
+  color: var(--yellow);
+  text-align: center;
+  margin-bottom: 8px;
+  letter-spacing: 0.03em;
+}
+
+/* GRAPH DETECTIVE */
+.detective-prompt {
+  font-family: 'VT323', monospace;
+  font-size: 20px;
+  color: var(--ink);
+  text-align: center;
+  margin-bottom: 20px;
+}
+.chart-frame {
+  background: white;
+  border: 2px solid var(--cyan);
+  border-radius: 6px;
+  padding: 16px;
+  margin: 12px 0 20px;
+}
+.chart-frame svg { display: block; max-width: 100%; height: auto; }
+.detective-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.detective-option {
+  font-family: 'VT323', monospace;
+  font-size: 17px;
+  background: var(--bg-soft);
+  border: 2px solid var(--line);
+  padding: 14px 18px;
+  cursor: pointer;
+  text-align: left;
+  border-radius: 4px;
+  transition: all 0.15s;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.detective-option:hover:not(.disabled) {
+  border-color: var(--cyan);
+  background: rgba(0, 240, 255, 0.08);
+}
+.detective-option .num {
+  font-family: 'Press Start 2P', cursive;
+  font-size: 10px;
+  color: var(--cyan);
+}
+.detective-option.correct { border-color: var(--green); background: rgba(0, 255, 136, 0.15); }
+.detective-option.wrong { border-color: var(--red); background: rgba(255, 56, 56, 0.15); }
+
+/* PII GUARDIAN */
+.pii-arena {
+  position: relative;
+  height: 480px;
+  background: var(--bg-deep);
+  border: 2px solid var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.pii-item {
+  position: absolute;
+  background: var(--bg-soft);
+  border: 2px solid var(--cyan);
+  padding: 10px 16px;
+  border-radius: 4px;
+  font-family: 'VT323', monospace;
+  font-size: 17px;
+  color: var(--ink);
+  box-shadow: 0 0 12px rgba(0, 240, 255, 0.3);
+  white-space: nowrap;
+  cursor: default;
+  user-select: none;
+  max-width: 70%;
+  text-align: center;
+}
+.pii-item.matched-pii { border-color: var(--red); box-shadow: 0 0 12px rgba(255, 56, 56, 0.4); }
+.pii-item.matched-not { border-color: var(--green); box-shadow: 0 0 12px rgba(0, 255, 136, 0.4); }
+.pii-item.matched-dep { border-color: var(--yellow); box-shadow: 0 0 12px rgba(255, 228, 77, 0.4); }
+.pii-bins {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 18px;
+}
+.pii-bin {
+  font-family: 'Press Start 2P', cursive;
+  font-size: 10px;
+  text-align: center;
+  padding: 16px 10px;
+  border: 2px solid;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.15s;
+  letter-spacing: 0.04em;
+  line-height: 1.6;
+}
+.pii-bin .key-hint {
+  display: block;
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+.pii-bin[data-type="pii"] { border-color: var(--red); color: var(--red); }
+.pii-bin[data-type="pii"]:hover { background: rgba(255, 56, 56, 0.2); box-shadow: 0 0 14px var(--red); }
+.pii-bin[data-type="not"] { border-color: var(--green); color: var(--green); }
+.pii-bin[data-type="not"]:hover { background: rgba(0, 255, 136, 0.2); box-shadow: 0 0 14px var(--green); }
+.pii-bin[data-type="dep"] { border-color: var(--yellow); color: var(--yellow); }
+.pii-bin[data-type="dep"]:hover { background: rgba(255, 228, 77, 0.2); box-shadow: 0 0 14px var(--yellow); }
+.pii-instruction {
+  font-family: 'VT323', monospace;
+  font-size: 17px;
+  color: var(--ink-dim);
+  text-align: center;
+  margin: 14px 0 6px;
+}
+.pii-toast {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: 'Press Start 2P', cursive;
+  font-size: 11px;
+  padding: 8px 14px;
+  border-radius: 4px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.pii-toast.show { opacity: 1; }
+.pii-toast.right { background: var(--green); color: var(--bg); box-shadow: 0 0 14px var(--green); }
+.pii-toast.miss { background: var(--red); color: white; box-shadow: 0 0 14px var(--red); }
+
+/* CIPHER STRIKE */
+.cipher-display {
+  text-align: center;
+  margin: 24px 0;
+}
+.cipher-shift {
+  font-family: 'Press Start 2P', cursive;
+  font-size: 12px;
+  color: var(--yellow);
+  margin-bottom: 14px;
+  letter-spacing: 0.05em;
+}
+.cipher-cipher {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: clamp(28px, 6vw, 48px);
+  font-weight: 700;
+  color: var(--pink);
+  text-shadow: 0 0 16px var(--pink);
+  letter-spacing: 0.1em;
+  margin: 16px 0;
+  word-break: break-all;
+}
+.cipher-input-row {
+  display: flex;
+  gap: 10px;
+  max-width: 460px;
+  margin: 18px auto 12px;
+}
+.cipher-input {
+  flex: 1;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 22px;
+  background: var(--bg-deep);
+  border: 2px solid var(--cyan);
+  color: var(--cyan);
+  padding: 12px 18px;
+  border-radius: 4px;
+  text-align: center;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-shadow: 0 0 8px var(--cyan);
+  outline: none;
+}
+.cipher-input:focus {
+  box-shadow: 0 0 20px rgba(0, 240, 255, 0.5);
+}
+.cipher-bar-bg {
+  height: 8px;
+  background: var(--bg-deep);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  margin: 18px auto;
+  max-width: 460px;
+  overflow: hidden;
+}
+.cipher-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--green), var(--yellow), var(--red));
+  transition: width 0.1s linear;
+  width: 100%;
+}
+.cipher-feedback {
+  font-family: 'VT323', monospace;
+  font-size: 18px;
+  text-align: center;
+  min-height: 26px;
+  margin-top: 10px;
+}
+.cipher-feedback.right { color: var(--green); text-shadow: 0 0 8px var(--green); }
+.cipher-feedback.miss { color: var(--red); }
+.cipher-keytable {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--ink-dim);
+  text-align: center;
+  margin-top: 18px;
+  letter-spacing: 0.06em;
+}
+
+/* PHISH PHINDER */
+.phish-email {
+  background: white;
+  color: #222;
+  border-radius: 6px;
+  border: 2px solid var(--cyan);
+  padding: 22px;
+  font-family: 'Inter', 'Helvetica Neue', sans-serif;
+  font-size: 14px;
+  line-height: 1.55;
+  position: relative;
+  margin-bottom: 14px;
+}
+.phish-email .email-header {
+  border-bottom: 1px solid #ddd;
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+}
+.phish-email .email-header div { margin-bottom: 3px; font-size: 12.5px; }
+.phish-email .email-header .lab { color: #777; font-weight: 600; display: inline-block; min-width: 60px; }
+.phish-email .email-body { font-size: 14px; color: #1a1a1a; }
+.phish-email .email-body p { margin-bottom: 9px; }
+.phish-flag {
+  cursor: pointer;
+  background: transparent;
+  padding: 1px 2px;
+  border-radius: 2px;
+  transition: all 0.15s;
+  border: none;
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+.phish-flag:hover { background: rgba(255, 230, 0, 0.4); }
+.phish-flag.found {
+  background: rgba(255, 56, 56, 0.25);
+  border: 2px dashed var(--red);
+  padding: 0px 2px;
+  cursor: default;
+}
+.phish-info-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.phish-info-card {
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 14px 16px;
+}
+.phish-info-card .label {
+  font-family: 'Press Start 2P', cursive;
+  font-size: 9px;
+  color: var(--ink-dim);
+  letter-spacing: 0.1em;
+  margin-bottom: 6px;
+}
+.phish-info-card .value {
+  font-family: 'VT323', monospace;
+  font-size: 21px;
+  color: var(--cyan);
+}
+.phish-result-banner {
+  font-family: 'Press Start 2P', cursive;
+  font-size: 12px;
+  text-align: center;
+  padding: 12px;
+  margin-top: 14px;
+  border: 2px solid;
+  border-radius: 4px;
+  letter-spacing: 0.05em;
+}
+.phish-result-banner.win { color: var(--green); border-color: var(--green); background: rgba(0, 255, 136, 0.1); }
+.phish-result-banner.fail { color: var(--red); border-color: var(--red); background: rgba(255, 56, 56, 0.1); }
+
+/* CIA TRIAD RAPID */
+.cia-scenario {
+  font-family: 'VT323', monospace;
+  font-size: 22px;
+  color: var(--ink);
+  text-align: center;
+  background: var(--bg-soft);
+  border: 2px solid var(--line);
+  border-left: 4px solid var(--cyan);
+  padding: 28px 24px;
+  border-radius: 4px;
+  margin: 20px 0;
+  min-height: 110px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.4;
+}
+.cia-options {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-top: 18px;
+}
+.cia-btn {
+  font-family: 'Press Start 2P', cursive;
+  font-size: 11px;
+  padding: 22px 10px;
+  border: 2px solid;
+  border-radius: 4px;
+  cursor: pointer;
+  text-align: center;
+  background: var(--bg-soft);
+  transition: all 0.15s;
+  letter-spacing: 0.04em;
+  line-height: 1.6;
+}
+.cia-btn .letter {
+  display: block;
+  font-size: 22px;
+  margin-bottom: 8px;
+}
+.cia-btn .key-hint {
+  display: block;
+  font-size: 8px;
+  color: var(--ink-dim);
+  margin-top: 6px;
+}
+.cia-btn[data-c="C"] { border-color: var(--pink); color: var(--pink); }
+.cia-btn[data-c="C"]:hover { background: rgba(255, 45, 149, 0.15); box-shadow: 0 0 14px var(--pink); }
+.cia-btn[data-c="I"] { border-color: var(--cyan); color: var(--cyan); }
+.cia-btn[data-c="I"]:hover { background: rgba(0, 240, 255, 0.15); box-shadow: 0 0 14px var(--cyan); }
+.cia-btn[data-c="A"] { border-color: var(--yellow); color: var(--yellow); }
+.cia-btn[data-c="A"]:hover { background: rgba(255, 228, 77, 0.15); box-shadow: 0 0 14px var(--yellow); }
+.cia-btn.flash-right { animation: flashGreen 0.4s; }
+.cia-btn.flash-wrong { animation: flashRed 0.4s; }
+@keyframes flashGreen { 50% { background: rgba(0, 255, 136, 0.4); } }
+@keyframes flashRed { 50% { background: rgba(255, 56, 56, 0.4); } }
+.cia-feedback {
+  font-family: 'VT323', monospace;
+  font-size: 18px;
+  text-align: center;
+  min-height: 30px;
+  margin-top: 12px;
+}
+.cia-feedback.right { color: var(--green); text-shadow: 0 0 6px var(--green); }
+.cia-feedback.miss { color: var(--red); }
+</style>
+</head>
+<body>
+
+<div class="grid-bg"></div>
+
+<header class="app-header">
+  <div class="app-header-inner">
+    <div class="app-title">
+      <span class="blink"></span>
+      APA ARCADE
+    </div>
+    <button class="back-btn hidden" id="backBtn" onclick="showHome()">◀ Exit</button>
+  </div>
+</header>
+
+<main>
+
+<!-- ========================================================== -->
+<!-- HOME SCREEN -->
+<!-- ========================================================== -->
+<section class="screen active" id="screen-home">
+  <div class="hero-block">
+    <div class="hero-marquee">APA ARCADE</div>
+    <div class="hero-sub">▸ 8TH GRADE CODING PRACTICE ◂</div>
+    <div class="hero-sub-2">PYTHON · DATA · PII · CYBER · CRYPTO</div>
+    <div class="coin-line">▸ INSERT QUARTER · PICK A GAME ◂</div>
+  </div>
+
+  <div class="cabinet-row">
+    <button class="cabinet" data-color="cyan" onclick="showScreen('trace')">
+      <div class="cabinet-marquee">PYTHON TRACE SPRINT</div>
+      <div class="cabinet-screen"><div class="icon">🐍</div></div>
+      <div class="cabinet-info">
+        <div class="topic">Python · Trace</div>
+        <div class="desc">What does this code print? Combo your way to glory.</div>
+        <div class="hi-score"><span class="label">HI</span><span data-hi="trace">0</span></div>
+      </div>
+    </button>
+
+    <button class="cabinet" data-color="green" onclick="showScreen('bug')">
+      <div class="cabinet-marquee">BUG SQUASH</div>
+      <div class="cabinet-screen"><div class="icon">🐛</div></div>
+      <div class="cabinet-info">
+        <div class="topic">Python · Debug</div>
+        <div class="desc">A bug is hiding in this code. Find it before lives run out.</div>
+        <div class="hi-score"><span class="label">HI</span><span data-hi="bug">0</span></div>
+      </div>
+    </button>
+
+    <button class="cabinet" data-color="yellow" onclick="showScreen('detective')">
+      <div class="cabinet-marquee">GRAPH DETECTIVE</div>
+      <div class="cabinet-screen"><div class="icon">📊</div></div>
+      <div class="cabinet-info">
+        <div class="topic">Data Viz · Charts</div>
+        <div class="desc">Spot the trick — misleading axes, wrong chart, dirty stats.</div>
+        <div class="hi-score"><span class="label">HI</span><span data-hi="detective">0</span></div>
+      </div>
+    </button>
+
+    <button class="cabinet" data-color="red" onclick="showScreen('pii')">
+      <div class="cabinet-marquee">PII GUARDIAN</div>
+      <div class="cabinet-screen"><div class="icon">🛡️</div></div>
+      <div class="cabinet-info">
+        <div class="topic">Privacy · PII</div>
+        <div class="desc">Sort falling data: PII, NOT PII, DEPENDS. Don't let it crash.</div>
+        <div class="hi-score"><span class="label">HI</span><span data-hi="pii">0</span></div>
+      </div>
+    </button>
+
+    <button class="cabinet" data-color="pink" onclick="showScreen('cipher')">
+      <div class="cabinet-marquee">CIPHER STRIKE</div>
+      <div class="cabinet-screen"><div class="icon">🔐</div></div>
+      <div class="cabinet-info">
+        <div class="topic">Crypto · Caesar</div>
+        <div class="desc">Decrypt the message before time runs out. Type fast.</div>
+        <div class="hi-score"><span class="label">HI</span><span data-hi="cipher">0</span></div>
+      </div>
+    </button>
+
+    <button class="cabinet" data-color="orange" onclick="showScreen('phish')">
+      <div class="cabinet-marquee">PHISH PHINDER</div>
+      <div class="cabinet-screen"><div class="icon">🎣</div></div>
+      <div class="cabinet-info">
+        <div class="topic">Cyber · Phishing</div>
+        <div class="desc">Click every red flag in the email. Don't get hooked.</div>
+        <div class="hi-score"><span class="label">HI</span><span data-hi="phish">0</span></div>
+      </div>
+    </button>
+
+    <button class="cabinet" data-color="purple" onclick="showScreen('cia')">
+      <div class="cabinet-marquee">CIA TRIAD RAPID</div>
+      <div class="cabinet-screen"><div class="icon">🏛️</div></div>
+      <div class="cabinet-info">
+        <div class="topic">Cyber · Triad</div>
+        <div class="desc">Confidentiality? Integrity? Availability? Decide. Fast.</div>
+        <div class="hi-score"><span class="label">HI</span><span data-hi="cia">0</span></div>
+      </div>
+    </button>
+  </div>
+</section>
+
+<!-- ========================================================== -->
+<!-- GAME 1: PYTHON TRACE SPRINT -->
+<!-- ========================================================== -->
+<section class="screen game-screen" id="screen-trace">
+  <div id="trace-title" class="title-screen">
+    <div class="game-icon glow-cyan">🐍</div>
+    <h2 class="game-title glow-cyan">PYTHON TRACE SPRINT</h2>
+    <div class="game-tagline">▸ READ THE CODE · PREDICT THE OUTPUT ◂</div>
+    <p class="how">
+      A snippet of Python flashes on the screen. Pick what it prints. Speed bonus, combo multiplier, three lives. Race the clock to a high score.
+    </p>
+    <div class="controls">
+      <div class="row"><span class="key">1</span><span class="key">2</span><span class="key">3</span><span class="key">4</span><span>pick answer</span></div>
+      <div class="row"><span class="key">click</span><span>tap on mobile</span></div>
+    </div>
+    <div><button class="arc-btn pink big" onclick="Trace.start()">▶ PRESS START</button></div>
+  </div>
+
+  <div id="trace-play" style="display:none;">
+    <div class="hud">
+      <div class="hud-item"><span class="hud-label">SCORE</span><span class="hud-value hud-score" id="trace-score">0</span></div>
+      <div class="hud-item"><span class="hud-label">COMBO</span><span class="hud-value hud-combo" id="trace-combo">x1</span></div>
+      <div class="hud-item"><span class="hud-label">LIVES</span><span class="hud-value hud-lives lives-icons" id="trace-lives"></span></div>
+      <div class="hud-item"><span class="hud-label">Q</span><span class="hud-value" id="trace-q">1/20</span></div>
+    </div>
+    <div class="stage glow-border">
+      <div class="trace-progress" id="trace-progress"></div>
+      <div class="trace-prompt">▸ WHAT DOES THIS PRINT? ◂</div>
+      <div class="trace-code" id="trace-code"></div>
+      <div class="trace-options" id="trace-options"></div>
+      <div class="trace-feedback" id="trace-feedback">&nbsp;</div>
+    </div>
+  </div>
+
+  <div id="trace-over" class="gameover-screen" style="display:none;">
+    <div class="big-text">GAME OVER</div>
+    <div class="final-score">FINAL SCORE: <span id="trace-final">0</span></div>
+    <div id="trace-best"></div>
+    <div class="stats">
+      <div class="stat"><span class="v" id="trace-stat-correct">0</span>CORRECT</div>
+      <div class="stat"><span class="v" id="trace-stat-best">0</span>BEST COMBO</div>
+    </div>
+    <div class="btn-row">
+      <button class="arc-btn pink" onclick="Trace.start()">▶ PLAY AGAIN</button>
+      <button class="arc-btn" onclick="showHome()">◀ HOME</button>
+    </div>
+  </div>
+</section>
+
+<!-- ========================================================== -->
+<!-- GAME 2: BUG SQUASH -->
+<!-- ========================================================== -->
+<section class="screen game-screen" id="screen-bug">
+  <div id="bug-title" class="title-screen">
+    <div class="game-icon glow-green">🐛</div>
+    <h2 class="game-title glow-green">BUG SQUASH</h2>
+    <div class="game-tagline">▸ FIND THE BROKEN LINE ◂</div>
+    <p class="how">
+      Every code snippet has exactly one bug. Click on the line where the bug lives. Get it right and you advance. Get it wrong, lose a life. Speed bonus for quick squashes.
+    </p>
+    <div class="controls">
+      <div class="row"><span class="key">click</span><span>tap a line of code</span></div>
+    </div>
+    <div><button class="arc-btn green big" onclick="Bug.start()">▶ PRESS START</button></div>
+  </div>
+
+  <div id="bug-play" style="display:none;">
+    <div class="hud">
+      <div class="hud-item"><span class="hud-label">SCORE</span><span class="hud-value hud-score" id="bug-score">0</span></div>
+      <div class="hud-item"><span class="hud-label">LIVES</span><span class="hud-value hud-lives lives-icons" id="bug-lives"></span></div>
+      <div class="hud-item"><span class="hud-label">BUG</span><span class="hud-value" id="bug-q">1/12</span></div>
+    </div>
+    <div class="stage glow-border">
+      <div class="bug-instruction" id="bug-instruction">▸ CLICK THE LINE WITH THE BUG ◂</div>
+      <div class="bug-code" id="bug-code"></div>
+      <div class="bug-explanation" id="bug-explanation" style="display:none;"></div>
+      <div style="text-align:center; margin-top:20px;">
+        <button class="arc-btn green" id="bug-next" style="display:none;" onclick="Bug.next()">NEXT BUG ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="bug-over" class="gameover-screen" style="display:none;">
+    <div class="big-text">GAME OVER</div>
+    <div class="final-score">FINAL SCORE: <span id="bug-final">0</span></div>
+    <div id="bug-best"></div>
+    <div class="stats">
+      <div class="stat"><span class="v" id="bug-stat-squashed">0</span>SQUASHED</div>
+    </div>
+    <div class="btn-row">
+      <button class="arc-btn green" onclick="Bug.start()">▶ PLAY AGAIN</button>
+      <button class="arc-btn" onclick="showHome()">◀ HOME</button>
+    </div>
+  </div>
+</section>
+
+<!-- ========================================================== -->
+<!-- GAME 3: GRAPH DETECTIVE -->
+<!-- ========================================================== -->
+<section class="screen game-screen" id="screen-detective">
+  <div id="detective-title" class="title-screen">
+    <div class="game-icon glow-yellow">📊</div>
+    <h2 class="game-title glow-yellow">GRAPH DETECTIVE</h2>
+    <div class="game-tagline">▸ SOMETHING'S OFF · SPOT THE TRICK ◂</div>
+    <p class="how">
+      Each round, a chart appears. Something about it is misleading — a chopped y-axis, the wrong chart type, a cherry-picked window, a missing baseline. Pick what's wrong. Three wrong picks ends the game.
+    </p>
+    <div class="controls">
+      <div class="row"><span class="key">1</span><span class="key">2</span><span class="key">3</span><span class="key">4</span><span>pick answer</span></div>
+    </div>
+    <div><button class="arc-btn yellow big" onclick="Detective.start()">▶ PRESS START</button></div>
+  </div>
+
+  <div id="detective-play" style="display:none;">
+    <div class="hud">
+      <div class="hud-item"><span class="hud-label">SCORE</span><span class="hud-value hud-score" id="detective-score">0</span></div>
+      <div class="hud-item"><span class="hud-label">LIVES</span><span class="hud-value hud-lives lives-icons" id="detective-lives"></span></div>
+      <div class="hud-item"><span class="hud-label">CASE</span><span class="hud-value" id="detective-q">1/10</span></div>
+    </div>
+    <div class="stage glow-border">
+      <div class="detective-prompt" id="detective-prompt"></div>
+      <div class="chart-frame" id="detective-chart"></div>
+      <div class="detective-prompt" style="font-size:18px; color:var(--yellow);">▸ WHAT'S MISLEADING? ◂</div>
+      <div class="detective-options" id="detective-options"></div>
+      <div class="trace-feedback" id="detective-feedback">&nbsp;</div>
+      <div style="text-align:center; margin-top:14px;">
+        <button class="arc-btn yellow" id="detective-next" style="display:none;" onclick="Detective.next()">NEXT CASE ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="detective-over" class="gameover-screen" style="display:none;">
+    <div class="big-text">CASE CLOSED</div>
+    <div class="final-score">FINAL SCORE: <span id="detective-final">0</span></div>
+    <div id="detective-best"></div>
+    <div class="stats">
+      <div class="stat"><span class="v" id="detective-stat-correct">0</span>SOLVED</div>
+    </div>
+    <div class="btn-row">
+      <button class="arc-btn yellow" onclick="Detective.start()">▶ PLAY AGAIN</button>
+      <button class="arc-btn" onclick="showHome()">◀ HOME</button>
+    </div>
+  </div>
+</section>
+
+<!-- ========================================================== -->
+<!-- GAME 4: PII GUARDIAN -->
+<!-- ========================================================== -->
+<section class="screen game-screen" id="screen-pii">
+  <div id="pii-title" class="title-screen">
+    <div class="game-icon glow-red">🛡️</div>
+    <h2 class="game-title glow-red">PII GUARDIAN</h2>
+    <div class="game-tagline">▸ SORT THE FALLING DATA ◂</div>
+    <p class="how">
+      Pieces of information drift down from the top. Tap the right bin: <strong style="color:var(--red)">PII</strong>, <strong style="color:var(--green)">NOT PII</strong>, or <strong style="color:var(--yellow)">DEPENDS</strong>. Miss too many and you crash. Speed picks up as you survive.
+    </p>
+    <div class="controls">
+      <div class="row"><span class="key">1</span><span>PII</span></div>
+      <div class="row"><span class="key">2</span><span>NOT PII</span></div>
+      <div class="row"><span class="key">3</span><span>DEPENDS</span></div>
+    </div>
+    <div><button class="arc-btn big" style="border-color:var(--red); color:var(--red);" onclick="PII.start()">▶ PRESS START</button></div>
+  </div>
+
+  <div id="pii-play" style="display:none;">
+    <div class="hud">
+      <div class="hud-item"><span class="hud-label">SCORE</span><span class="hud-value hud-score" id="pii-score">0</span></div>
+      <div class="hud-item"><span class="hud-label">LIVES</span><span class="hud-value hud-lives lives-icons" id="pii-lives"></span></div>
+      <div class="hud-item"><span class="hud-label">LEVEL</span><span class="hud-value hud-level" id="pii-level">1</span></div>
+      <div class="hud-item"><span class="hud-label">SORTED</span><span class="hud-value hud-time" id="pii-sorted">0</span></div>
+    </div>
+    <div class="pii-instruction">▸ TAP THE BIN THAT MATCHES THE TOP-MOST FALLING ITEM ◂</div>
+    <div class="pii-arena" id="pii-arena">
+      <div class="pii-toast" id="pii-toast"></div>
+    </div>
+    <div class="pii-bins">
+      <button class="pii-bin" data-type="pii" onclick="PII.classify('pii')">
+        <span class="key-hint">[1]</span>PII
+      </button>
+      <button class="pii-bin" data-type="not" onclick="PII.classify('not')">
+        <span class="key-hint">[2]</span>NOT PII
+      </button>
+      <button class="pii-bin" data-type="dep" onclick="PII.classify('dep')">
+        <span class="key-hint">[3]</span>DEPENDS
+      </button>
+    </div>
+  </div>
+
+  <div id="pii-over" class="gameover-screen" style="display:none;">
+    <div class="big-text">SECURITY BREACH</div>
+    <div class="final-score">FINAL SCORE: <span id="pii-final">0</span></div>
+    <div id="pii-best"></div>
+    <div class="stats">
+      <div class="stat"><span class="v" id="pii-stat-sorted">0</span>SORTED</div>
+      <div class="stat"><span class="v" id="pii-stat-level">1</span>REACHED LV</div>
+    </div>
+    <div class="btn-row">
+      <button class="arc-btn" style="border-color:var(--red); color:var(--red);" onclick="PII.start()">▶ PLAY AGAIN</button>
+      <button class="arc-btn" onclick="showHome()">◀ HOME</button>
+    </div>
+  </div>
+</section>
+
+<!-- ========================================================== -->
+<!-- GAME 5: CIPHER STRIKE -->
+<!-- ========================================================== -->
+<section class="screen game-screen" id="screen-cipher">
+  <div id="cipher-title" class="title-screen">
+    <div class="game-icon glow-pink">🔐</div>
+    <h2 class="game-title glow-pink">CIPHER STRIKE</h2>
+    <div class="game-tagline">▸ DECRYPT FAST · BEAT THE CLOCK ◂</div>
+    <p class="how">
+      An encrypted word appears with a shift number. Decrypt it and type the answer before time runs out. Faster decryptions earn higher scores. Three misses or three timeouts and the cipher wins.
+    </p>
+    <div class="controls">
+      <div class="row"><span class="key">A-Z</span><span>type your answer</span></div>
+      <div class="row"><span class="key">⏎</span><span>submit</span></div>
+    </div>
+    <div><button class="arc-btn pink big" onclick="Cipher.start()">▶ PRESS START</button></div>
+  </div>
+
+  <div id="cipher-play" style="display:none;">
+    <div class="hud">
+      <div class="hud-item"><span class="hud-label">SCORE</span><span class="hud-value hud-score" id="cipher-score">0</span></div>
+      <div class="hud-item"><span class="hud-label">LIVES</span><span class="hud-value hud-lives lives-icons" id="cipher-lives"></span></div>
+      <div class="hud-item"><span class="hud-label">SOLVED</span><span class="hud-value hud-level" id="cipher-solved">0</span></div>
+    </div>
+    <div class="stage glow-border">
+      <div class="cipher-display">
+        <div class="cipher-shift" id="cipher-shift">SHIFT: 3</div>
+        <div class="cipher-cipher" id="cipher-cipher">CIPHERTEXT</div>
+        <div class="cipher-keytable">A B C D E F G H I J K L M N O P Q R S T U V W X Y Z</div>
+      </div>
+      <div class="cipher-bar-bg"><div class="cipher-bar-fill" id="cipher-timer"></div></div>
+      <div class="cipher-input-row">
+        <input class="cipher-input" id="cipher-input" maxlength="20" autocomplete="off" spellcheck="false" placeholder="DECRYPT...">
+        <button class="arc-btn pink" onclick="Cipher.submit()">SEND</button>
+      </div>
+      <div class="cipher-feedback" id="cipher-feedback">&nbsp;</div>
+    </div>
+  </div>
+
+  <div id="cipher-over" class="gameover-screen" style="display:none;">
+    <div class="big-text">CIPHER WINS</div>
+    <div class="final-score">FINAL SCORE: <span id="cipher-final">0</span></div>
+    <div id="cipher-best"></div>
+    <div class="stats">
+      <div class="stat"><span class="v" id="cipher-stat-solved">0</span>DECRYPTED</div>
+    </div>
+    <div class="btn-row">
+      <button class="arc-btn pink" onclick="Cipher.start()">▶ PLAY AGAIN</button>
+      <button class="arc-btn" onclick="showHome()">◀ HOME</button>
+    </div>
+  </div>
+</section>
+
+<!-- ========================================================== -->
+<!-- GAME 6: PHISH PHINDER -->
+<!-- ========================================================== -->
+<section class="screen game-screen" id="screen-phish">
+  <div id="phish-title" class="title-screen">
+    <div class="game-icon" style="color:var(--orange);">🎣</div>
+    <h2 class="game-title" style="color:var(--orange); text-shadow:0 0 14px var(--orange);">PHISH PHINDER</h2>
+    <div class="game-tagline">▸ EVERY EMAIL IS A TRAP · CLICK THE FLAGS ◂</div>
+    <p class="how">
+      Suspicious emails are coming in. Click on every red flag you can spot — sketchy sender addresses, urgent threats, weird links, typos, anything off. Find them all to clear the round. Don't get phished.
+    </p>
+    <div class="controls">
+      <div class="row"><span class="key">click</span><span>highlight a red flag</span></div>
+      <div class="row"><span class="key">SUBMIT</span><span>lock in your answer</span></div>
+    </div>
+    <div><button class="arc-btn big" style="border-color:var(--orange); color:var(--orange);" onclick="Phish.start()">▶ PRESS START</button></div>
+  </div>
+
+  <div id="phish-play" style="display:none;">
+    <div class="hud">
+      <div class="hud-item"><span class="hud-label">SCORE</span><span class="hud-value hud-score" id="phish-score">0</span></div>
+      <div class="hud-item"><span class="hud-label">FOUND</span><span class="hud-value" id="phish-found">0/0</span></div>
+      <div class="hud-item"><span class="hud-label">EMAIL</span><span class="hud-value" id="phish-q">1/4</span></div>
+      <div class="hud-item"><span class="hud-label">TIME</span><span class="hud-value hud-time" id="phish-time">45</span></div>
+    </div>
+    <div class="stage glow-border">
+      <div class="phish-info-row">
+        <div class="phish-info-card">
+          <div class="label">▸ TASK</div>
+          <div class="value">CLICK EVERY RED FLAG</div>
+        </div>
+        <div class="phish-info-card">
+          <div class="label">▸ FLAGS REMAINING</div>
+          <div class="value" id="phish-remain">—</div>
+        </div>
+      </div>
+      <div id="phish-email-host"></div>
+      <div id="phish-result"></div>
+      <div style="text-align:center; margin-top:20px;">
+        <button class="arc-btn" id="phish-submit" style="border-color:var(--orange); color:var(--orange);" onclick="Phish.submit()">SUBMIT EMAIL</button>
+        <button class="arc-btn" id="phish-next" style="display:none; border-color:var(--orange); color:var(--orange);" onclick="Phish.next()">NEXT EMAIL ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="phish-over" class="gameover-screen" style="display:none;">
+    <div class="big-text" style="color:var(--orange); text-shadow:0 0 14px var(--orange);">INBOX CLEARED</div>
+    <div class="final-score">FINAL SCORE: <span id="phish-final">0</span></div>
+    <div id="phish-best"></div>
+    <div class="stats">
+      <div class="stat"><span class="v" id="phish-stat-found">0</span>FLAGS FOUND</div>
+      <div class="stat"><span class="v" id="phish-stat-emails">0</span>EMAILS CLEARED</div>
+    </div>
+    <div class="btn-row">
+      <button class="arc-btn" style="border-color:var(--orange); color:var(--orange);" onclick="Phish.start()">▶ PLAY AGAIN</button>
+      <button class="arc-btn" onclick="showHome()">◀ HOME</button>
+    </div>
+  </div>
+</section>
+
+<!-- ========================================================== -->
+<!-- GAME 7: CIA TRIAD RAPID -->
+<!-- ========================================================== -->
+<section class="screen game-screen" id="screen-cia">
+  <div id="cia-title" class="title-screen">
+    <div class="game-icon" style="color:var(--purple); filter: drop-shadow(0 0 16px var(--purple));">🏛️</div>
+    <h2 class="game-title" style="color:var(--purple); text-shadow:0 0 14px var(--purple);">CIA TRIAD RAPID</h2>
+    <div class="game-tagline">▸ CLASSIFY · CONFIDENTIALITY · INTEGRITY · AVAILABILITY ◂</div>
+    <p class="how">
+      A scenario flashes up. Decide which part of the CIA Triad it threatens. <strong style="color:var(--pink)">C</strong>onfidentiality (info exposed), <strong style="color:var(--cyan)">I</strong>ntegrity (data altered), or <strong style="color:var(--yellow)">A</strong>vailability (systems down). 60 seconds. Combo for big scores.
+    </p>
+    <div class="controls">
+      <div class="row"><span class="key">C</span><span class="key">I</span><span class="key">A</span><span>classify</span></div>
+    </div>
+    <div><button class="arc-btn big" style="border-color:var(--purple); color:var(--purple);" onclick="CIA.start()">▶ PRESS START</button></div>
+  </div>
+
+  <div id="cia-play" style="display:none;">
+    <div class="hud">
+      <div class="hud-item"><span class="hud-label">SCORE</span><span class="hud-value hud-score" id="cia-score">0</span></div>
+      <div class="hud-item"><span class="hud-label">COMBO</span><span class="hud-value hud-combo" id="cia-combo">x1</span></div>
+      <div class="hud-item"><span class="hud-label">TIME</span><span class="hud-value hud-time" id="cia-time">60</span></div>
+      <div class="hud-item"><span class="hud-label">SOLVED</span><span class="hud-value hud-level" id="cia-solved">0</span></div>
+    </div>
+    <div class="stage glow-border">
+      <div class="cia-scenario" id="cia-scenario">Loading…</div>
+      <div class="cia-options">
+        <button class="cia-btn" data-c="C" onclick="CIA.guess('C')">
+          <span class="letter">C</span>CONFIDENTIALITY
+          <span class="key-hint">[ KEY: C ]</span>
+        </button>
+        <button class="cia-btn" data-c="I" onclick="CIA.guess('I')">
+          <span class="letter">I</span>INTEGRITY
+          <span class="key-hint">[ KEY: I ]</span>
+        </button>
+        <button class="cia-btn" data-c="A" onclick="CIA.guess('A')">
+          <span class="letter">A</span>AVAILABILITY
+          <span class="key-hint">[ KEY: A ]</span>
+        </button>
+      </div>
+      <div class="cia-feedback" id="cia-feedback">&nbsp;</div>
+    </div>
+  </div>
+
+  <div id="cia-over" class="gameover-screen" style="display:none;">
+    <div class="big-text" style="color:var(--purple); text-shadow:0 0 14px var(--purple);">TIME UP</div>
+    <div class="final-score">FINAL SCORE: <span id="cia-final">0</span></div>
+    <div id="cia-best"></div>
+    <div class="stats">
+      <div class="stat"><span class="v" id="cia-stat-correct">0</span>CORRECT</div>
+      <div class="stat"><span class="v" id="cia-stat-combo">0</span>BEST COMBO</div>
+    </div>
+    <div class="btn-row">
+      <button class="arc-btn" style="border-color:var(--purple); color:var(--purple);" onclick="CIA.start()">▶ PLAY AGAIN</button>
+      <button class="arc-btn" onclick="showHome()">◀ HOME</button>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <p class="glow-pink pixel" style="font-size:9px; letter-spacing:0.1em; margin-bottom:14px;">APA ARCADE · SPRING 2026</p>
+  <p>8th Grade Coding · Austin Peace Academy</p>
+  <p>made with 💾 · keyboard friendly · all scores saved locally</p>
+  <p class="insert-coin pixel" style="font-size:9px;">▸ INSERT COIN TO CONTINUE ◂</p>
+</footer>
+
+
+<script>
+/* =====================================================================
+   APA ARCADE · GAME ENGINE
+   ===================================================================== */
+
+/* ============ SOUND EFFECTS (Web Audio) ============ */
+const SFX = {
+  ctx: null,
+  init() { if (!this.ctx) try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {} },
+  beep(freq, dur, type='square', vol=0.04) {
+    this.init();
+    if (!this.ctx) return;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    gain.gain.value = vol;
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    const now = this.ctx.currentTime;
+    osc.start(now);
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    osc.stop(now + dur);
+  },
+  correct() { this.beep(660, 0.08); setTimeout(()=> this.beep(990, 0.12), 70); },
+  wrong()   { this.beep(180, 0.18, 'sawtooth', 0.05); },
+  tick()    { this.beep(420, 0.04, 'square', 0.025); },
+  start()   { this.beep(440, 0.06); setTimeout(()=> this.beep(660, 0.08), 60); setTimeout(()=> this.beep(880, 0.12), 130); },
+  gameOver(){ this.beep(330, 0.18, 'sawtooth', 0.05); setTimeout(()=> this.beep(220, 0.22, 'sawtooth', 0.05), 200); setTimeout(()=> this.beep(110, 0.4, 'sawtooth', 0.05), 450); },
+  combo()   { this.beep(880, 0.06); setTimeout(()=> this.beep(1320, 0.1), 50); },
+};
+
+/* ============ HIGH-SCORE PERSISTENCE ============ */
+const HiScore = {
+  get(game) { try { return parseInt(localStorage.getItem('apa-arcade-' + game) || '0', 10); } catch(e) { return 0; } },
+  set(game, score) {
+    const cur = this.get(game);
+    if (score > cur) {
+      try { localStorage.setItem('apa-arcade-' + game, String(score)); } catch(e) {}
+      return true;
+    }
+    return false;
+  }
+};
+
+function refreshHighScores() {
+  document.querySelectorAll('[data-hi]').forEach(el => {
+    el.textContent = HiScore.get(el.dataset.hi).toLocaleString();
+  });
+}
+
+/* ============ SCREEN ROUTER ============ */
+const SCREENS = ['home','trace','bug','detective','pii','cipher','phish','cia'];
+
+function showScreen(name) {
+  // Stop any running games before switching
+  Trace.stop(); Bug.stop(); Detective.stop(); PII.stop(); Cipher.stop(); Phish.stop(); CIA.stop();
+
+  SCREENS.forEach(s => {
+    const el = document.getElementById('screen-' + s);
+    if (el) el.classList.toggle('active', s === name);
+  });
+  // back button
+  const back = document.getElementById('backBtn');
+  back.classList.toggle('hidden', name === 'home');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  // Reset to title screen of the game
+  if (name !== 'home') {
+    ['title','play','over'].forEach(state => {
+      const el = document.getElementById(name + '-' + state);
+      if (el) el.style.display = (state === 'title' ? 'block' : 'none');
+    });
+  }
+  refreshHighScores();
+}
+function showHome() { showScreen('home'); }
+window.addEventListener('DOMContentLoaded', refreshHighScores);
+
+/* ============ HEART RENDERER ============ */
+function renderHearts(elId, lives, max=3) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  let html = '';
+  for (let i = 0; i < max; i++) {
+    html += `<span class="heart ${i < lives ? '' : 'dim'}"></span>`;
+  }
+  el.innerHTML = html;
+}
+
+/* ============ HELPERS ============ */
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function rng(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+
+/* =====================================================================
+   GAME 1: PYTHON TRACE SPRINT
+   ===================================================================== */
+const TRACE_QUESTIONS = [
+  // Variables & math
+  { code: 'x = 5\ny = 3\nprint(x + y * 2)', a: '11', d: ['11','16','13','21'] },
+  { code: 'a = 10\nb = 4\nprint(a // b)', a: '2', d: ['2','2.5','3','40'] },
+  { code: 'a = 10\nb = 4\nprint(a % b)', a: '2', d: ['2','0','4','2.5'] },
+  { code: 'x = 7\nprint(x ** 2)', a: '49', d: ['49','14','21','7'] },
+  { code: 'price = 8\ntax = 0.5\nprint(price + tax)', a: '8.5', d: ['8.5','8','9','40'] },
+  // Strings
+  { code: 'name = "Omar"\nprint(name[0])', a: 'O', d: ['O','m','Omar','r'] },
+  { code: 'word = "Python"\nprint(word[1:4])', a: 'yth', d: ['yth','Pyt','ytho','tho'] },
+  { code: 'word = "code"\nprint(word * 3)', a: 'codecodecode', d: ['codecodecode','code3','codecode','9'] },
+  { code: 'a = "Hi"\nb = "there"\nprint(a + " " + b)', a: 'Hi there', d: ['Hi there','Hithere','Hi+there','error'] },
+  { code: 'name = "Austin"\nprint(len(name))', a: '6', d: ['6','5','7','Austin'] },
+  { code: 'word = "HELLO"\nprint(word.lower())', a: 'hello', d: ['hello','HELLO','Hello','error'] },
+  { code: 'msg = "py"\nprint(msg.upper() + "!")', a: 'PY!', d: ['PY!','py!','PY','PYPY!'] },
+  // f-strings
+  { code: 'n = 3\nprint(f"I have {n} cats")', a: 'I have 3 cats', d: ['I have 3 cats','I have {n} cats','I have n cats','3'] },
+  { code: 'a = 4\nb = 6\nprint(f"{a + b}")', a: '10', d: ['10','{a+b}','46','a+b'] },
+  // Booleans / conditionals
+  { code: 'x = 5\nprint(x > 3 and x < 10)', a: 'True', d: ['True','False','5','error'] },
+  { code: 'age = 12\nif age >= 13:\n    print("teen")\nelse:\n    print("kid")', a: 'kid', d: ['kid','teen','12','True'] },
+  { code: 'score = 85\nif score >= 90:\n    print("A")\nelif score >= 80:\n    print("B")\nelse:\n    print("C")', a: 'B', d: ['B','A','C','85'] },
+  { code: 'x = 10\nprint(x == 10)', a: 'True', d: ['True','False','10','x'] },
+  { code: 'a = "yes"\nprint(a != "no")', a: 'True', d: ['True','False','yes','no'] },
+  // Lists
+  { code: 'nums = [1, 2, 3, 4]\nprint(nums[-1])', a: '4', d: ['4','1','3','-1'] },
+  { code: 'fruits = ["apple", "pear", "kiwi"]\nprint(fruits[1])', a: 'pear', d: ['pear','apple','kiwi','1'] },
+  { code: 'nums = [10, 20, 30]\nprint(len(nums))', a: '3', d: ['3','60','30','10'] },
+  { code: 'nums = [1, 2, 3]\nnums.append(4)\nprint(nums)', a: '[1, 2, 3, 4]', d: ['[1, 2, 3, 4]','[1, 2, 3]','[4, 1, 2, 3]','4'] },
+  { code: 'items = ["a", "b", "c"]\nprint(items[0:2])', a: "['a', 'b']", d: ["['a', 'b']","['a', 'b', 'c']","['b', 'c']",'a, b'] },
+  { code: 'nums = [5, 2, 8, 1]\nprint(max(nums))', a: '8', d: ['8','1','16','4'] },
+  { code: 'nums = [3, 1, 4, 1, 5]\nprint(sum(nums))', a: '14', d: ['14','5','13','15'] },
+  // Loops — for
+  { code: 'for i in range(3):\n    print(i)', a: '0\n1\n2', d: ['0\n1\n2','1\n2\n3','0\n1\n2\n3','3'] },
+  { code: 'for i in range(1, 4):\n    print(i * 2)', a: '2\n4\n6', d: ['2\n4\n6','1\n2\n3','0\n2\n4','2\n4\n6\n8'] },
+  { code: 'total = 0\nfor n in [1, 2, 3]:\n    total += n\nprint(total)', a: '6', d: ['6','3','9','123'] },
+  { code: 'for c in "hi":\n    print(c)', a: 'h\ni', d: ['h\ni','hi','H\nI','2'] },
+  // Loops — while
+  { code: 'n = 5\nwhile n > 2:\n    n -= 1\nprint(n)', a: '2', d: ['2','3','5','0'] },
+  { code: 'count = 0\nfor i in range(10):\n    if i % 2 == 0:\n        count += 1\nprint(count)', a: '5', d: ['5','10','4','6'] },
+  // Mixed / harder
+  { code: 'words = ["dog", "cat", "fish"]\nprint(words[0][0] + words[1][0])', a: 'dc', d: ['dc','dog cat','df','do'] },
+  { code: 'nums = [4, 7, 1, 9]\nprint(min(nums) + max(nums))', a: '10', d: ['10','13','21','8'] },
+  { code: 'x = "Python"\nprint(x[::-1])', a: 'nohtyP', d: ['nohtyP','Python','PYTHON','error'] },
+  { code: 'x = 3\ny = 4\nprint(x * y if x < y else x + y)', a: '12', d: ['12','7','3','4'] },
+  // Dicts
+  { code: 'pet = {"name": "Rex", "age": 5}\nprint(pet["name"])', a: 'Rex', d: ['Rex','5','name','{Rex, 5}'] },
+  { code: 'd = {"a": 1, "b": 2}\nprint(len(d))', a: '2', d: ['2','3','1','12'] },
+  // Tricky
+  { code: 'x = 5\nx = x + 1\nx = x * 2\nprint(x)', a: '12', d: ['12','11','10','6'] },
+  { code: 'a = "10"\nb = "5"\nprint(a + b)', a: '105', d: ['105','15','55','error'] },
+  { code: 'print(2 == "2")', a: 'False', d: ['False','True','2','error'] },
+];
+
+const Trace = {
+  state: { score:0, combo:0, bestCombo:0, lives:3, idx:0, queue:[], correct:0, qStart:0, locked:false },
+  keyHandler: null,
+
+  start() {
+    SFX.start();
+    this.state = { score:0, combo:0, bestCombo:0, lives:3, idx:0, queue: shuffle(TRACE_QUESTIONS).slice(0, 20), correct:0, qStart:0, locked:false };
+    document.getElementById('trace-title').style.display = 'none';
+    document.getElementById('trace-over').style.display = 'none';
+    document.getElementById('trace-play').style.display = 'block';
+    this._installKeys();
+    this.render();
+  },
+  stop() {
+    if (this.keyHandler) { document.removeEventListener('keydown', this.keyHandler); this.keyHandler = null; }
+  },
+  _installKeys() {
+    this.stop();
+    this.keyHandler = (e) => {
+      if (this.state.locked) return;
+      if (e.key >= '1' && e.key <= '4') {
+        const n = parseInt(e.key) - 1;
+        const opts = document.querySelectorAll('#trace-options .trace-option');
+        if (opts[n]) opts[n].click();
+      }
+    };
+    document.addEventListener('keydown', this.keyHandler);
+  },
+  render() {
+    const s = this.state;
+    document.getElementById('trace-score').textContent = s.score.toLocaleString();
+    document.getElementById('trace-combo').textContent = 'x' + (s.combo + 1);
+    document.getElementById('trace-q').textContent = (s.idx + 1) + '/' + s.queue.length;
+    renderHearts('trace-lives', s.lives, 3);
+
+    if (s.idx >= s.queue.length) { this.gameOver(true); return; }
+
+    const q = s.queue[s.idx];
+    document.getElementById('trace-progress').textContent = `▸ QUESTION ${s.idx + 1} OF ${s.queue.length} ◂`;
+    document.getElementById('trace-code').textContent = q.code;
+    document.getElementById('trace-feedback').textContent = '\u00a0';
+    document.getElementById('trace-feedback').className = 'trace-feedback';
+
+    const opts = shuffle(q.d);
+    const host = document.getElementById('trace-options');
+    host.innerHTML = '';
+    opts.forEach((opt, i) => {
+      const div = document.createElement('div');
+      div.className = 'trace-option';
+      div.innerHTML = `<span class="key-hint">${i+1}</span><span>${escapeHtml(opt)}</span>`;
+      div.onclick = () => this.guess(opt, div);
+      host.appendChild(div);
+    });
+    s.qStart = performance.now();
+    s.locked = false;
+  },
+  guess(answer, btnEl) {
+    const s = this.state;
+    if (s.locked) return;
+    s.locked = true;
+    const q = s.queue[s.idx];
+    const correct = (answer === q.a);
+    const took = (performance.now() - s.qStart) / 1000;
+    const fb = document.getElementById('trace-feedback');
+
+    document.querySelectorAll('#trace-options .trace-option').forEach(el => el.classList.add('disabled'));
+
+    if (correct) {
+      const speed = Math.max(0, 8 - took);
+      const speedBonus = Math.floor(speed * 25);
+      const comboBonus = s.combo * 30;
+      const gained = 100 + speedBonus + comboBonus;
+      s.score += gained;
+      s.combo += 1;
+      if (s.combo > s.bestCombo) s.bestCombo = s.combo;
+      s.correct += 1;
+      btnEl.classList.add('correct');
+      btnEl.classList.add('pop');
+      fb.className = 'trace-feedback right';
+      fb.textContent = `✓ +${gained}` + (s.combo > 1 ? `  (combo x${s.combo})` : '');
+      SFX.correct();
+      if (s.combo > 1 && s.combo % 3 === 0) SFX.combo();
+    } else {
+      s.combo = 0;
+      s.lives -= 1;
+      btnEl.classList.add('wrong');
+      // Highlight correct
+      document.querySelectorAll('#trace-options .trace-option').forEach(el => {
+        if (el.textContent.trim().endsWith(q.a) || el.querySelector('span:nth-child(2)').textContent === q.a) {
+          el.classList.add('correct');
+        }
+      });
+      fb.className = 'trace-feedback miss';
+      fb.textContent = `✗ The answer was: ${q.a}`;
+      document.querySelector('.stage').classList.add('shake');
+      setTimeout(() => document.querySelector('.stage').classList.remove('shake'), 400);
+      SFX.wrong();
+    }
+    this.render = this.render.bind(this);
+    document.getElementById('trace-score').textContent = s.score.toLocaleString();
+    document.getElementById('trace-combo').textContent = 'x' + (s.combo + 1);
+    renderHearts('trace-lives', s.lives, 3);
+
+    if (s.lives <= 0) { setTimeout(() => this.gameOver(false), 1500); return; }
+    s.idx += 1;
+    setTimeout(() => this.render(), 1500);
+  },
+  gameOver(victory) {
+    this.stop();
+    SFX.gameOver();
+    document.getElementById('trace-play').style.display = 'none';
+    document.getElementById('trace-over').style.display = 'block';
+    document.getElementById('trace-final').textContent = this.state.score.toLocaleString();
+    document.getElementById('trace-stat-correct').textContent = this.state.correct;
+    document.getElementById('trace-stat-best').textContent = 'x' + (this.state.bestCombo || 1);
+    const isBest = HiScore.set('trace', this.state.score);
+    document.getElementById('trace-best').innerHTML = isBest ? '<div class="new-best">✦ NEW HIGH SCORE ✦</div>' : '<div style="font-family:VT323; font-size:18px; color:var(--ink-dim); margin: 10px 0 22px;">Best: ' + HiScore.get('trace').toLocaleString() + '</div>';
+    refreshHighScores();
+  }
+};
+
+
+/* =====================================================================
+   GAME 2: BUG SQUASH
+   ===================================================================== */
+const BUG_PUZZLES = [
+  {
+    lines: [
+      'name = "Sara"',
+      'age = 13',
+      'print("Hello, " + name)',
+      'print("Age: " + age)',
+      'print("Done!")'
+    ],
+    bug: 4,
+    why: 'You can\'t add a string ("Age: ") and a number (age). Use str(age) or an f-string: f"Age: {age}".'
+  },
+  {
+    lines: [
+      'def greet(name):',
+      '    print("Hi " + name)',
+      '',
+      'greet("Omar"',
+      'print("Done")'
+    ],
+    bug: 4,
+    why: 'Missing closing parenthesis. The call should be greet("Omar").'
+  },
+  {
+    lines: [
+      'nums = [10, 20, 30, 40]',
+      'total = 0',
+      'for n in nums',
+      '    total += n',
+      'print(total)'
+    ],
+    bug: 3,
+    why: 'Missing colon after the for loop. Python expects: for n in nums:'
+  },
+  {
+    lines: [
+      'x = 7',
+      'if x = 5:',
+      '    print("five")',
+      'else:',
+      '    print("not five")'
+    ],
+    bug: 2,
+    why: 'For comparison you need == (double equals). A single = is for assignment, not for comparing.'
+  },
+  {
+    lines: [
+      'fruits = ["apple", "banana", "cherry"]',
+      'print(fruits[3])',
+      'print("Done!")'
+    ],
+    bug: 2,
+    why: 'List has only 3 items at indexes 0, 1, 2. Index 3 is out of range and would crash.'
+  },
+  {
+    lines: [
+      'count = 0',
+      'while count < 5:',
+      '    print(count)',
+      'count = count + 1'
+    ],
+    bug: 4,
+    why: 'The increment is not indented inside the loop. count never changes, so the loop runs forever.'
+  },
+  {
+    lines: [
+      'def add(a, b):',
+      '    return a + b',
+      '',
+      'result = add(5)',
+      'print(result)'
+    ],
+    bug: 4,
+    why: 'The function add() needs 2 arguments, but only 1 was passed. Should be add(5, something).'
+  },
+  {
+    lines: [
+      'name = "Sara"',
+      'print(Name)',
+      'print("Bye")'
+    ],
+    bug: 2,
+    why: 'Python is case-sensitive. The variable was created as "name" (lowercase), but the print uses "Name" (capital N).'
+  },
+  {
+    lines: [
+      'nums = [3, 1, 4, 1, 5]',
+      'avg = sum(nums) / len(nums)',
+      'print("Avg: " + avg)'
+    ],
+    bug: 3,
+    why: 'You can\'t concatenate a string with a float. Wrap avg with str() or use an f-string.'
+  },
+  {
+    lines: [
+      'word = "hello"',
+      'for i in range(0, len(word) + 1):',
+      '    print(word[i])'
+    ],
+    bug: 2,
+    why: 'range(0, len(word) + 1) goes one past the end. word[5] is out of bounds. Should be range(len(word)).'
+  },
+  {
+    lines: [
+      'score = 85',
+      'if score >= 90:',
+      '    print("A")',
+      'elif score >= 80',
+      '    print("B")',
+      'else:',
+      '    print("C")'
+    ],
+    bug: 4,
+    why: 'Missing colon at the end of elif. Should be: elif score >= 80:'
+  },
+  {
+    lines: [
+      'pet = {"name": "Rex", "age": 5}',
+      'print(pet["color"])',
+      'print("Done")'
+    ],
+    bug: 2,
+    why: 'The key "color" doesn\'t exist in the dictionary. This raises a KeyError. Use pet.get("color") to safely return None instead.'
+  },
+  {
+    lines: [
+      'def double(x):',
+      '    x * 2',
+      '',
+      'result = double(5)',
+      'print(result)'
+    ],
+    bug: 2,
+    why: 'The function calculates x * 2 but never returns it. Should be: return x * 2'
+  },
+  {
+    lines: [
+      'numbers = [1, 2, 3]',
+      'numbers.append("four", "five")',
+      'print(numbers)'
+    ],
+    bug: 2,
+    why: 'append() takes only one argument. Use append twice or use extend(["four", "five"]) for multiple items.'
+  },
+  {
+    lines: [
+      'age = input("Age? ")',
+      'if age >= 18:',
+      '    print("Adult")',
+      'else:',
+      '    print("Minor")'
+    ],
+    bug: 2,
+    why: 'input() returns a string. Comparing a string to a number raises an error. Convert with int(age) first.'
+  },
+];
+
+const Bug = {
+  state: { score:0, lives:3, idx:0, queue:[], squashed:0, qStart:0, locked:false },
+  start() {
+    SFX.start();
+    this.state = { score:0, lives:3, idx:0, queue: shuffle(BUG_PUZZLES).slice(0, 12), squashed:0, qStart:0, locked:false };
+    document.getElementById('bug-title').style.display = 'none';
+    document.getElementById('bug-over').style.display = 'none';
+    document.getElementById('bug-play').style.display = 'block';
+    this.render();
+  },
+  stop() {},
+  render() {
+    const s = this.state;
+    document.getElementById('bug-score').textContent = s.score.toLocaleString();
+    document.getElementById('bug-q').textContent = (s.idx + 1) + '/' + s.queue.length;
+    renderHearts('bug-lives', s.lives, 3);
+
+    if (s.idx >= s.queue.length) { this.gameOver(true); return; }
+
+    const q = s.queue[s.idx];
+    document.getElementById('bug-instruction').textContent = '▸ CLICK THE LINE WITH THE BUG ◂';
+    document.getElementById('bug-explanation').style.display = 'none';
+    document.getElementById('bug-next').style.display = 'none';
+
+    const host = document.getElementById('bug-code');
+    host.innerHTML = '';
+    q.lines.forEach((line, i) => {
+      const div = document.createElement('div');
+      div.className = 'bug-line';
+      div.innerHTML = `<span class="ln">${i + 1}</span><span class="lc">${escapeHtml(line) || ' '}</span>`;
+      div.onclick = () => this.pick(i + 1, div);
+      host.appendChild(div);
+    });
+    s.qStart = performance.now();
+    s.locked = false;
+  },
+  pick(lineNo, lineEl) {
+    const s = this.state;
+    if (s.locked) return;
+    s.locked = true;
+    const q = s.queue[s.idx];
+    const took = (performance.now() - s.qStart) / 1000;
+    const correct = (lineNo === q.bug);
+
+    if (correct) {
+      const speed = Math.max(0, 12 - took);
+      const speedBonus = Math.floor(speed * 15);
+      s.score += 100 + speedBonus;
+      s.squashed += 1;
+      lineEl.classList.add('correct-pick');
+      lineEl.classList.add('pop');
+      SFX.correct();
+    } else {
+      s.lives -= 1;
+      lineEl.classList.add('found-bug');
+      // also highlight the actual bug
+      document.querySelectorAll('.bug-line').forEach((el, i) => {
+        if (i + 1 === q.bug) el.classList.add('correct-pick');
+      });
+      SFX.wrong();
+      document.querySelector('#screen-bug .stage').classList.add('shake');
+      setTimeout(()=> document.querySelector('#screen-bug .stage').classList.remove('shake'), 400);
+    }
+    document.querySelectorAll('.bug-line').forEach(el => el.classList.add('disabled'));
+
+    document.getElementById('bug-instruction').textContent = correct ? '✓ NICE SQUASH!' : '✗ MISSED IT';
+    document.getElementById('bug-instruction').style.color = correct ? 'var(--green)' : 'var(--red)';
+    const ex = document.getElementById('bug-explanation');
+    ex.style.display = 'block';
+    ex.textContent = q.why;
+
+    document.getElementById('bug-score').textContent = s.score.toLocaleString();
+    renderHearts('bug-lives', s.lives, 3);
+
+    if (s.lives <= 0) {
+      setTimeout(() => this.gameOver(false), 1800);
+    } else {
+      document.getElementById('bug-next').style.display = 'inline-block';
+    }
+  },
+  next() {
+    this.state.idx += 1;
+    document.getElementById('bug-instruction').style.color = 'var(--yellow)';
+    this.render();
+  },
+  gameOver() {
+    SFX.gameOver();
+    document.getElementById('bug-play').style.display = 'none';
+    document.getElementById('bug-over').style.display = 'block';
+    document.getElementById('bug-final').textContent = this.state.score.toLocaleString();
+    document.getElementById('bug-stat-squashed').textContent = this.state.squashed;
+    const isBest = HiScore.set('bug', this.state.score);
+    document.getElementById('bug-best').innerHTML = isBest ? '<div class="new-best">✦ NEW HIGH SCORE ✦</div>' : '<div style="font-family:VT323; font-size:18px; color:var(--ink-dim); margin: 10px 0 22px;">Best: ' + HiScore.get('bug').toLocaleString() + '</div>';
+    refreshHighScores();
+  }
+};
+
+
+/* =====================================================================
+   GAME 3: GRAPH DETECTIVE
+   ===================================================================== */
+// Each case: a chart-drawing function, prompt, options, and the correct answer.
+const Charts = {
+  truncatedAxis() {
+    return `<svg viewBox="0 0 540 280" xmlns="http://www.w3.org/2000/svg" style="font-family: Arial, sans-serif;">
+      <text x="270" y="22" text-anchor="middle" font-size="14" font-weight="700" fill="#222">Sales Growth Q1–Q4 (HUGE INCREASE!)</text>
+      <line x1="60" y1="250" x2="510" y2="250" stroke="#333" stroke-width="1.5"/>
+      <line x1="60" y1="40" x2="60" y2="250" stroke="#333" stroke-width="1.5"/>
+      ${[...Array(5)].map((_, i) => {
+        const yval = 100 + i;
+        const yPx = 250 - i * 50;
+        return `<line x1="55" y1="${yPx}" x2="60" y2="${yPx}" stroke="#333"/><text x="50" y="${yPx + 4}" text-anchor="end" font-size="11" fill="#333">${yval}</text>`;
+      }).join('')}
+      <rect x="100" y="240" width="60" height="10" fill="#3b82f6"/>
+      <rect x="200" y="225" width="60" height="25" fill="#3b82f6"/>
+      <rect x="300" y="210" width="60" height="40" fill="#3b82f6"/>
+      <rect x="400" y="200" width="60" height="50" fill="#3b82f6"/>
+      <text x="130" y="268" text-anchor="middle" font-size="11" fill="#333">Q1</text>
+      <text x="230" y="268" text-anchor="middle" font-size="11" fill="#333">Q2</text>
+      <text x="330" y="268" text-anchor="middle" font-size="11" fill="#333">Q3</text>
+      <text x="430" y="268" text-anchor="middle" font-size="11" fill="#333">Q4</text>
+    </svg>`;
+  },
+  dualAxes() {
+    return `<svg viewBox="0 0 540 280" xmlns="http://www.w3.org/2000/svg" style="font-family: Arial, sans-serif;">
+      <text x="270" y="22" text-anchor="middle" font-size="14" font-weight="700" fill="#222">Ice Cream Sales vs. Drowning Deaths</text>
+      <line x1="60" y1="250" x2="490" y2="250" stroke="#333" stroke-width="1.5"/>
+      <line x1="60" y1="40" x2="60" y2="250" stroke="#3b82f6" stroke-width="1.5"/>
+      <line x1="490" y1="40" x2="490" y2="250" stroke="#ef4444" stroke-width="1.5"/>
+      <text x="40" y="40" text-anchor="end" font-size="10" fill="#3b82f6">5000</text>
+      <text x="40" y="250" text-anchor="end" font-size="10" fill="#3b82f6">0</text>
+      <text x="510" y="40" text-anchor="start" font-size="10" fill="#ef4444">200</text>
+      <text x="510" y="250" text-anchor="start" font-size="10" fill="#ef4444">0</text>
+      <polyline points="90,220 150,180 210,140 270,90 330,80 390,120 450,180" fill="none" stroke="#3b82f6" stroke-width="2.5"/>
+      <polyline points="90,225 150,190 210,150 270,100 330,90 390,135 450,195" fill="none" stroke="#ef4444" stroke-width="2.5"/>
+      <text x="120" y="268" text-anchor="middle" font-size="10" fill="#333">Jan</text>
+      <text x="180" y="268" text-anchor="middle" font-size="10" fill="#333">Mar</text>
+      <text x="240" y="268" text-anchor="middle" font-size="10" fill="#333">May</text>
+      <text x="300" y="268" text-anchor="middle" font-size="10" fill="#333">Jul</text>
+      <text x="360" y="268" text-anchor="middle" font-size="10" fill="#333">Sep</text>
+      <text x="420" y="268" text-anchor="middle" font-size="10" fill="#333">Nov</text>
+      <rect x="365" y="48" width="120" height="36" fill="white" stroke="#333"/>
+      <line x1="372" y1="58" x2="390" y2="58" stroke="#3b82f6" stroke-width="2.5"/>
+      <text x="395" y="62" font-size="10" fill="#333">Ice cream sales</text>
+      <line x1="372" y1="74" x2="390" y2="74" stroke="#ef4444" stroke-width="2.5"/>
+      <text x="395" y="78" font-size="10" fill="#333">Drowning deaths</text>
+    </svg>`;
+  },
+  cherryPicked() {
+    return `<svg viewBox="0 0 540 280" xmlns="http://www.w3.org/2000/svg" style="font-family: Arial, sans-serif;">
+      <text x="270" y="22" text-anchor="middle" font-size="14" font-weight="700" fill="#222">Stock Price (Mar 1 – Mar 7, 2026)</text>
+      <line x1="60" y1="250" x2="510" y2="250" stroke="#333" stroke-width="1.5"/>
+      <line x1="60" y1="40" x2="60" y2="250" stroke="#333" stroke-width="1.5"/>
+      <text x="50" y="44" text-anchor="end" font-size="11" fill="#333">$120</text>
+      <text x="50" y="148" text-anchor="end" font-size="11" fill="#333">$100</text>
+      <text x="50" y="252" text-anchor="end" font-size="11" fill="#333">$80</text>
+      <polyline points="90,180 150,160 210,130 270,110 330,80 390,60 450,50" fill="none" stroke="#10b981" stroke-width="3"/>
+      ${['90,180','150,160','210,130','270,110','330,80','390,60','450,50'].map(pt => `<circle cx="${pt.split(',')[0]}" cy="${pt.split(',')[1]}" r="4" fill="#10b981"/>`).join('')}
+      <text x="120" y="268" text-anchor="middle" font-size="10" fill="#333">Mar 1</text>
+      <text x="180" y="268" text-anchor="middle" font-size="10" fill="#333">Mar 2</text>
+      <text x="240" y="268" text-anchor="middle" font-size="10" fill="#333">Mar 3</text>
+      <text x="300" y="268" text-anchor="middle" font-size="10" fill="#333">Mar 4</text>
+      <text x="360" y="268" text-anchor="middle" font-size="10" fill="#333">Mar 5</text>
+      <text x="420" y="268" text-anchor="middle" font-size="10" fill="#333">Mar 6</text>
+      <text x="480" y="268" text-anchor="middle" font-size="10" fill="#333">Mar 7</text>
+    </svg>`;
+  },
+  wrongChartType() {
+    return `<svg viewBox="0 0 540 280" xmlns="http://www.w3.org/2000/svg" style="font-family: Arial, sans-serif;">
+      <text x="270" y="22" text-anchor="middle" font-size="14" font-weight="700" fill="#222">Daily Temperatures (Mon–Sun)</text>
+      <circle cx="270" cy="160" r="100" fill="white" stroke="#333"/>
+      <path d="M 270 160 L 270 60 A 100 100 0 0 1 358 200 Z" fill="#3b82f6"/>
+      <path d="M 270 160 L 358 200 A 100 100 0 0 1 245 254 Z" fill="#10b981"/>
+      <path d="M 270 160 L 245 254 A 100 100 0 0 1 174 218 Z" fill="#f59e0b"/>
+      <path d="M 270 160 L 174 218 A 100 100 0 0 1 175 105 Z" fill="#ef4444"/>
+      <path d="M 270 160 L 175 105 A 100 100 0 0 1 270 60 Z" fill="#8b5cf6"/>
+      <text x="290" y="105" font-size="10" fill="white" font-weight="700">Mon 72°</text>
+      <text x="320" y="190" font-size="10" fill="white" font-weight="700">Tue 78°</text>
+      <text x="225" y="220" font-size="10" fill="white" font-weight="700">Wed 81°</text>
+      <text x="195" y="170" font-size="10" fill="white" font-weight="700">Thu 75°</text>
+      <text x="220" y="115" font-size="10" fill="white" font-weight="700">Fri 70°</text>
+    </svg>`;
+  },
+  noBaseline() {
+    return `<svg viewBox="0 0 540 280" xmlns="http://www.w3.org/2000/svg" style="font-family: Arial, sans-serif;">
+      <text x="270" y="22" text-anchor="middle" font-size="14" font-weight="700" fill="#222">Crime Reports by Neighborhood</text>
+      <line x1="80" y1="250" x2="510" y2="250" stroke="#333" stroke-width="1.5"/>
+      <rect x="120" y="120" width="60" height="130" fill="#ef4444"/>
+      <rect x="220" y="180" width="60" height="70" fill="#ef4444"/>
+      <rect x="320" y="200" width="60" height="50" fill="#ef4444"/>
+      <rect x="420" y="160" width="60" height="90" fill="#ef4444"/>
+      <text x="150" y="115" text-anchor="middle" font-size="11" fill="#333" font-weight="700">540</text>
+      <text x="250" y="175" text-anchor="middle" font-size="11" fill="#333" font-weight="700">95</text>
+      <text x="350" y="195" text-anchor="middle" font-size="11" fill="#333" font-weight="700">62</text>
+      <text x="450" y="155" text-anchor="middle" font-size="11" fill="#333" font-weight="700">280</text>
+      <text x="150" y="268" text-anchor="middle" font-size="10" fill="#333">East (90k people)</text>
+      <text x="250" y="268" text-anchor="middle" font-size="10" fill="#333">West (8k)</text>
+      <text x="350" y="268" text-anchor="middle" font-size="10" fill="#333">North (6k)</text>
+      <text x="450" y="268" text-anchor="middle" font-size="10" fill="#333">South (35k)</text>
+    </svg>`;
+  },
+  threedDistortion() {
+    return `<svg viewBox="0 0 540 280" xmlns="http://www.w3.org/2000/svg" style="font-family: Arial, sans-serif;">
+      <text x="270" y="22" text-anchor="middle" font-size="14" font-weight="700" fill="#222">Class Vote: Pizza vs Tacos vs Sushi</text>
+      <ellipse cx="270" cy="220" rx="160" ry="40" fill="#333"/>
+      <ellipse cx="270" cy="200" rx="160" ry="40" fill="white" stroke="#333"/>
+      <path d="M 270 200 L 430 200 A 160 40 0 0 1 270 240 Z" fill="#3b82f6" stroke="#333"/>
+      <path d="M 110 200 A 160 40 0 0 0 270 240 L 270 200 Z" fill="#10b981" stroke="#333"/>
+      <path d="M 110 200 A 160 40 0 0 1 220 165 L 270 200 Z" fill="#f59e0b" stroke="#333"/>
+      <path d="M 270 200 L 220 165 A 160 40 0 0 1 430 200 Z" fill="#ef4444" stroke="#333"/>
+      <text x="350" y="220" font-size="12" fill="white" font-weight="700">Pizza 35%</text>
+      <text x="160" y="220" font-size="12" fill="white" font-weight="700">Tacos 33%</text>
+      <text x="220" y="195" font-size="11" fill="white" font-weight="700">Sushi 22%</text>
+      <text x="320" y="195" font-size="11" fill="white" font-weight="700">Burger 10%</text>
+    </svg>`;
+  },
+  smallSample() {
+    return `<svg viewBox="0 0 540 280" xmlns="http://www.w3.org/2000/svg" style="font-family: Arial, sans-serif;">
+      <text x="270" y="22" text-anchor="middle" font-size="14" font-weight="700" fill="#222">"75% Of Students Prefer Tablets!"</text>
+      <text x="270" y="40" text-anchor="middle" font-size="10" fill="#777" font-style="italic">Based on a survey of 4 students</text>
+      <circle cx="270" cy="160" r="90" fill="white" stroke="#333"/>
+      <path d="M 270 160 L 270 70 A 90 90 0 1 1 224 240 Z" fill="#3b82f6"/>
+      <path d="M 270 160 L 224 240 A 90 90 0 0 1 270 70 Z" fill="#94a3b8"/>
+      <text x="240" y="160" font-size="14" fill="white" font-weight="700">Tablets 75%</text>
+      <text x="225" y="245" font-size="11" fill="#333" font-weight="700">Paper 25%</text>
+    </svg>`;
+  },
+  missingLabels() {
+    return `<svg viewBox="0 0 540 280" xmlns="http://www.w3.org/2000/svg" style="font-family: Arial, sans-serif;">
+      <text x="270" y="22" text-anchor="middle" font-size="14" font-weight="700" fill="#222">Quarterly Performance</text>
+      <line x1="60" y1="250" x2="510" y2="250" stroke="#333" stroke-width="1.5"/>
+      <line x1="60" y1="40" x2="60" y2="250" stroke="#333" stroke-width="1.5"/>
+      <polyline points="100,180 175,140 250,160 325,90 400,110 475,60" fill="none" stroke="#10b981" stroke-width="3"/>
+      ${['100,180','175,140','250,160','325,90','400,110','475,60'].map(pt => `<circle cx="${pt.split(',')[0]}" cy="${pt.split(',')[1]}" r="5" fill="#10b981"/>`).join('')}
+    </svg>`;
+  },
+  inconsistentScale() {
+    return `<svg viewBox="0 0 540 280" xmlns="http://www.w3.org/2000/svg" style="font-family: Arial, sans-serif;">
+      <text x="270" y="22" text-anchor="middle" font-size="14" font-weight="700" fill="#222">Population Growth (millions)</text>
+      <line x1="60" y1="250" x2="510" y2="250" stroke="#333" stroke-width="1.5"/>
+      <line x1="60" y1="40" x2="60" y2="250" stroke="#333" stroke-width="1.5"/>
+      <text x="50" y="252" text-anchor="end" font-size="11" fill="#333">0</text>
+      <text x="50" y="200" text-anchor="end" font-size="11" fill="#333">5</text>
+      <text x="50" y="150" text-anchor="end" font-size="11" fill="#333">10</text>
+      <text x="50" y="100" text-anchor="end" font-size="11" fill="#333">50</text>
+      <text x="50" y="50" text-anchor="end" font-size="11" fill="#333">100</text>
+      <rect x="90" y="220" width="60" height="30" fill="#3b82f6"/>
+      <rect x="180" y="200" width="60" height="50" fill="#3b82f6"/>
+      <rect x="270" y="170" width="60" height="80" fill="#3b82f6"/>
+      <rect x="360" y="120" width="60" height="130" fill="#3b82f6"/>
+      <rect x="450" y="80" width="60" height="170" fill="#3b82f6"/>
+      <text x="120" y="268" text-anchor="middle" font-size="10" fill="#333">2000</text>
+      <text x="210" y="268" text-anchor="middle" font-size="10" fill="#333">2005</text>
+      <text x="300" y="268" text-anchor="middle" font-size="10" fill="#333">2010</text>
+      <text x="390" y="268" text-anchor="middle" font-size="10" fill="#333">2015</text>
+      <text x="480" y="268" text-anchor="middle" font-size="10" fill="#333">2020</text>
+    </svg>`;
+  },
+  goodChart() {
+    return `<svg viewBox="0 0 540 280" xmlns="http://www.w3.org/2000/svg" style="font-family: Arial, sans-serif;">
+      <text x="270" y="22" text-anchor="middle" font-size="14" font-weight="700" fill="#222">Monthly Library Visitors (2025)</text>
+      <line x1="60" y1="250" x2="510" y2="250" stroke="#333" stroke-width="1.5"/>
+      <line x1="60" y1="40" x2="60" y2="250" stroke="#333" stroke-width="1.5"/>
+      ${[0, 200, 400, 600, 800, 1000].map((v, i) => {
+        const yPx = 250 - (v / 1000) * 200;
+        return `<line x1="55" y1="${yPx}" x2="60" y2="${yPx}" stroke="#333"/><text x="50" y="${yPx + 4}" text-anchor="end" font-size="10" fill="#333">${v}</text>`;
+      }).join('')}
+      <text x="20" y="150" text-anchor="middle" font-size="11" fill="#333" transform="rotate(-90 20 150)">Visitors</text>
+      <text x="270" y="278" text-anchor="middle" font-size="11" fill="#333">Month</text>
+      <rect x="80" y="190" width="32" height="60" fill="#3b82f6"/>
+      <rect x="120" y="170" width="32" height="80" fill="#3b82f6"/>
+      <rect x="160" y="155" width="32" height="95" fill="#3b82f6"/>
+      <rect x="200" y="120" width="32" height="130" fill="#3b82f6"/>
+      <rect x="240" y="100" width="32" height="150" fill="#3b82f6"/>
+      <rect x="280" y="90" width="32" height="160" fill="#3b82f6"/>
+      <rect x="320" y="100" width="32" height="150" fill="#3b82f6"/>
+      <rect x="360" y="115" width="32" height="135" fill="#3b82f6"/>
+      <rect x="400" y="140" width="32" height="110" fill="#3b82f6"/>
+      <rect x="440" y="170" width="32" height="80" fill="#3b82f6"/>
+      <rect x="480" y="190" width="20" height="60" fill="#3b82f6"/>
+    </svg>`;
+  },
+};
+
+const DETECTIVE_CASES = [
+  {
+    chart: 'truncatedAxis',
+    prompt: 'A company shows a "huge" sales jump.',
+    answer: 'Truncated y-axis',
+    options: ['Truncated y-axis', 'Wrong chart type', 'Missing labels', 'Cherry-picked dates'],
+    explain: 'The y-axis starts at 100 instead of 0, making small differences look enormous. Sales went from 102 to 105 — barely 3% growth!'
+  },
+  {
+    chart: 'dualAxes',
+    prompt: 'Ice cream sales and drowning deaths track together.',
+    answer: 'Dual y-axes (fake correlation)',
+    options: ['Dual y-axes (fake correlation)', 'Truncated y-axis', '3D distortion', 'Wrong colors'],
+    explain: 'Two unrelated quantities are forced to "match" by stretching them onto separate axes. The real cause? Hot weather drives BOTH ice cream sales and swimming (drowning risk). Classic confounding variable.'
+  },
+  {
+    chart: 'cherryPicked',
+    prompt: 'A "stock is going to the moon" chart shows 1 week.',
+    answer: 'Cherry-picked time range',
+    options: ['Cherry-picked time range', 'Truncated y-axis', '3D distortion', 'Wrong chart type'],
+    explain: 'A 7-day window is way too short to claim a trend. The stock could have crashed 50% the previous month and we\'d never know.'
+  },
+  {
+    chart: 'wrongChartType',
+    prompt: 'Daily temperatures shown as a pie chart.',
+    answer: 'Wrong chart type',
+    options: ['Wrong chart type', 'Cherry-picked time range', 'Missing labels', 'Truncated y-axis'],
+    explain: 'Pie charts show parts of a whole. Temperatures over time should be a LINE chart. A pie chart implies the days "add up" to something, which makes no sense.'
+  },
+  {
+    chart: 'noBaseline',
+    prompt: 'Showing crime counts by neighborhood with very different populations.',
+    answer: 'Missing context (rates vs counts)',
+    options: ['Missing context (rates vs counts)', 'Truncated y-axis', 'Wrong chart type', '3D distortion'],
+    explain: 'East has 540 crimes for 90,000 people (0.6%). West has 95 crimes for 8,000 people (1.2%). Per-person, West is actually higher! Always show RATES, not raw counts.'
+  },
+  {
+    chart: 'threedDistortion',
+    prompt: 'A 3D pie chart of class voting results.',
+    answer: '3D distortion',
+    options: ['3D distortion', 'Wrong colors', 'Cherry-picked time range', 'Truncated y-axis'],
+    explain: '3D angles make slices in the front look bigger than slices in the back. Pizza (35%) and Tacos (33%) are nearly equal but Pizza appears way larger because of the perspective tilt. Always use flat 2D pie charts.'
+  },
+  {
+    chart: 'smallSample',
+    prompt: '"75% of students prefer tablets!"',
+    answer: 'Tiny sample size',
+    options: ['Tiny sample size', 'Truncated y-axis', 'Missing labels', 'Wrong chart type'],
+    explain: 'The sample is only 4 students — that\'s 3 vs 1. You can\'t generalize from 4 people to "all students". A real survey needs hundreds of respondents.'
+  },
+  {
+    chart: 'missingLabels',
+    prompt: 'A line chart with no axis labels at all.',
+    answer: 'Missing labels',
+    options: ['Missing labels', 'Wrong chart type', '3D distortion', 'Cherry-picked time range'],
+    explain: 'There are no numbers on the y-axis and no months on the x-axis. We have NO idea what we\'re looking at. Could be sales, could be temperature — completely useless.'
+  },
+  {
+    chart: 'inconsistentScale',
+    prompt: 'A bar chart of population over time.',
+    answer: 'Inconsistent y-axis scale',
+    options: ['Inconsistent y-axis scale', 'Cherry-picked time range', 'Wrong chart type', 'Missing labels'],
+    explain: 'Look at the y-axis: 0, 5, 10, 50, 100. The gaps aren\'t equal. The jump from 10 to 50 is 5x bigger than from 5 to 10. This makes recent values look way bigger than they should.'
+  },
+  {
+    chart: 'goodChart',
+    prompt: 'A monthly library visitor chart with proper labels and zero baseline.',
+    answer: 'Nothing — this is honest!',
+    options: ['Nothing — this is honest!', '3D distortion', 'Cherry-picked time range', 'Missing labels'],
+    explain: 'Trick question! This chart has a zero baseline, clear axis labels, full year of data, and a proper bar chart for the data type. It\'s a legitimate, well-made chart.'
+  },
+];
+
+const Detective = {
+  state: { score:0, lives:3, idx:0, queue:[], correct:0, qStart:0, locked:false },
+  start() {
+    SFX.start();
+    this.state = { score:0, lives:3, idx:0, queue: shuffle(DETECTIVE_CASES).slice(0, 10), correct:0, qStart:0, locked:false };
+    document.getElementById('detective-title').style.display = 'none';
+    document.getElementById('detective-over').style.display = 'none';
+    document.getElementById('detective-play').style.display = 'block';
+    this.render();
+  },
+  stop() {},
+  render() {
+    const s = this.state;
+    document.getElementById('detective-score').textContent = s.score.toLocaleString();
+    document.getElementById('detective-q').textContent = (s.idx + 1) + '/' + s.queue.length;
+    renderHearts('detective-lives', s.lives, 3);
+
+    if (s.idx >= s.queue.length) { this.gameOver(true); return; }
+
+    const q = s.queue[s.idx];
+    document.getElementById('detective-prompt').textContent = q.prompt;
+    document.getElementById('detective-chart').innerHTML = Charts[q.chart]();
+    document.getElementById('detective-feedback').textContent = '\u00a0';
+    document.getElementById('detective-feedback').className = 'trace-feedback';
+    document.getElementById('detective-next').style.display = 'none';
+
+    const opts = shuffle(q.options);
+    const host = document.getElementById('detective-options');
+    host.innerHTML = '';
+    opts.forEach((opt, i) => {
+      const div = document.createElement('div');
+      div.className = 'detective-option';
+      div.innerHTML = `<span class="num">${i+1}</span><span>${opt}</span>`;
+      div.onclick = () => this.guess(opt, div);
+      host.appendChild(div);
+    });
+    s.qStart = performance.now();
+    s.locked = false;
+  },
+  guess(answer, btn) {
+    const s = this.state;
+    if (s.locked) return;
+    s.locked = true;
+    const q = s.queue[s.idx];
+    const correct = (answer === q.answer);
+    const took = (performance.now() - s.qStart) / 1000;
+    document.querySelectorAll('#detective-options .detective-option').forEach(el => el.classList.add('disabled'));
+
+    if (correct) {
+      const speedBonus = Math.floor(Math.max(0, 15 - took) * 12);
+      s.score += 150 + speedBonus;
+      s.correct += 1;
+      btn.classList.add('correct');
+      document.getElementById('detective-feedback').className = 'trace-feedback right';
+      document.getElementById('detective-feedback').textContent = `✓ +${150 + speedBonus} — ${q.explain}`;
+      SFX.correct();
+    } else {
+      s.lives -= 1;
+      btn.classList.add('wrong');
+      document.querySelectorAll('#detective-options .detective-option').forEach(el => {
+        if (el.textContent.trim().endsWith(q.answer)) el.classList.add('correct');
+      });
+      document.getElementById('detective-feedback').className = 'trace-feedback miss';
+      document.getElementById('detective-feedback').textContent = `✗ ${q.explain}`;
+      SFX.wrong();
+    }
+    document.getElementById('detective-score').textContent = s.score.toLocaleString();
+    renderHearts('detective-lives', s.lives, 3);
+    if (s.lives <= 0) {
+      setTimeout(() => this.gameOver(false), 3500);
+    } else {
+      document.getElementById('detective-next').style.display = 'inline-block';
+    }
+  },
+  next() { this.state.idx += 1; this.render(); },
+  gameOver() {
+    SFX.gameOver();
+    document.getElementById('detective-play').style.display = 'none';
+    document.getElementById('detective-over').style.display = 'block';
+    document.getElementById('detective-final').textContent = this.state.score.toLocaleString();
+    document.getElementById('detective-stat-correct').textContent = this.state.correct;
+    const isBest = HiScore.set('detective', this.state.score);
+    document.getElementById('detective-best').innerHTML = isBest ? '<div class="new-best">✦ NEW HIGH SCORE ✦</div>' : '<div style="font-family:VT323; font-size:18px; color:var(--ink-dim); margin: 10px 0 22px;">Best: ' + HiScore.get('detective').toLocaleString() + '</div>';
+    refreshHighScores();
+  }
+};
+
+
+/* =====================================================================
+   GAME 4: PII GUARDIAN
+   ===================================================================== */
+const PII_ITEMS = [
+  // PII (red bin) — clearly identifies a specific person
+  { text: 'Full name: Sarah Ahmed', type: 'pii' },
+  { text: 'Home address: 1402 Maple St', type: 'pii' },
+  { text: 'Phone: (512) 555-0142', type: 'pii' },
+  { text: 'Photo of your face', type: 'pii' },
+  { text: 'Email: sarah.a@apa.org', type: 'pii' },
+  { text: 'Social Security Number', type: 'pii' },
+  { text: 'Fingerprint scan', type: 'pii' },
+  { text: 'GPS location history', type: 'pii' },
+  { text: 'Medical records', type: 'pii' },
+  { text: 'Date of birth + ZIP', type: 'pii' },
+  { text: 'Driver\'s license number', type: 'pii' },
+  { text: 'Passport scan', type: 'pii' },
+  { text: 'Credit card number', type: 'pii' },
+  { text: 'Bank account info', type: 'pii' },
+  { text: 'Voice recording', type: 'pii' },
+
+  // NOT PII (green bin) — too broad to identify anyone
+  { text: 'Shoe size: 9', type: 'not' },
+  { text: 'Favorite color: blue', type: 'not' },
+  { text: '"I\'m in 8th grade"', type: 'not' },
+  { text: 'Favorite movie genre', type: 'not' },
+  { text: 'Country: USA', type: 'not' },
+  { text: 'Likes pizza', type: 'not' },
+  { text: 'Plays soccer', type: 'not' },
+  { text: 'Favorite subject: math', type: 'not' },
+  { text: 'Owns a cat', type: 'not' },
+  { text: 'Has brown hair', type: 'not' },
+
+  // DEPENDS (yellow bin) — could identify with context
+  { text: 'School + grade + teacher', type: 'dep' },
+  { text: 'IP address', type: 'dep' },
+  { text: 'First name only', type: 'dep' },
+  { text: 'Age: 13', type: 'dep' },
+  { text: 'ZIP code alone', type: 'dep' },
+  { text: 'Username: skater_22', type: 'dep' },
+  { text: 'Home neighborhood', type: 'dep' },
+  { text: 'Work + job title', type: 'dep' },
+  { text: 'Birthday (month + day)', type: 'dep' },
+  { text: 'Browser cookies', type: 'dep' },
+];
+
+const PII = {
+  state: null,
+  raf: null,
+  spawnTimer: null,
+  keyHandler: null,
+  toastTimeout: null,
+
+  start() {
+    SFX.start();
+    this.state = {
+      score: 0,
+      lives: 3,
+      level: 1,
+      sorted: 0,
+      items: [], // active falling items
+      spawnInterval: 2000,
+      fallSpeed: 0.5, // px per ms
+      arenaH: 480,
+      arenaW: 0,
+      lastTime: performance.now(),
+      paused: false,
+    };
+    document.getElementById('pii-title').style.display = 'none';
+    document.getElementById('pii-over').style.display = 'none';
+    document.getElementById('pii-play').style.display = 'block';
+
+    const arena = document.getElementById('pii-arena');
+    // Clear any leftover items
+    arena.querySelectorAll('.pii-item').forEach(el => el.remove());
+    this.state.arenaW = arena.clientWidth;
+    this.state.arenaH = arena.clientHeight;
+
+    this._installKeys();
+    this.render();
+    this._scheduleSpawn();
+    this._loop();
+  },
+  stop() {
+    if (this.raf) { cancelAnimationFrame(this.raf); this.raf = null; }
+    if (this.spawnTimer) { clearTimeout(this.spawnTimer); this.spawnTimer = null; }
+    if (this.keyHandler) { document.removeEventListener('keydown', this.keyHandler); this.keyHandler = null; }
+    if (this.state) this.state.paused = true;
+  },
+  _installKeys() {
+    if (this.keyHandler) document.removeEventListener('keydown', this.keyHandler);
+    this.keyHandler = (e) => {
+      if (!this.state || this.state.paused) return;
+      if (e.key === '1') this.classify('pii');
+      else if (e.key === '2') this.classify('not');
+      else if (e.key === '3') this.classify('dep');
+    };
+    document.addEventListener('keydown', this.keyHandler);
+  },
+  _scheduleSpawn() {
+    if (!this.state || this.state.paused) return;
+    this.spawnTimer = setTimeout(() => {
+      this._spawnOne();
+      this._scheduleSpawn();
+    }, this.state.spawnInterval);
+  },
+  _spawnOne() {
+    const s = this.state;
+    if (s.paused) return;
+    const arena = document.getElementById('pii-arena');
+    const data = PII_ITEMS[Math.floor(Math.random() * PII_ITEMS.length)];
+    const el = document.createElement('div');
+    el.className = 'pii-item';
+    el.textContent = data.text;
+    el.style.top = '-40px';
+    el.style.left = '50%';
+    el.style.transform = 'translateX(-50%)';
+    el.style.visibility = 'hidden';
+    arena.appendChild(el);
+    // After insertion, measure to set bounded random x
+    requestAnimationFrame(() => {
+      const itemW = el.offsetWidth;
+      const maxX = Math.max(10, s.arenaW - itemW - 10);
+      const x = 10 + Math.random() * (maxX - 10);
+      el.style.left = x + 'px';
+      el.style.transform = '';
+      el.style.visibility = 'visible';
+    });
+    s.items.push({ el, data, y: -40, x: 0, spawnedAt: performance.now() });
+  },
+  _loop() {
+    if (!this.state || this.state.paused) return;
+    const now = performance.now();
+    const s = this.state;
+    const dt = now - s.lastTime;
+    s.lastTime = now;
+
+    s.items.forEach(item => {
+      item.y += s.fallSpeed * dt;
+      item.el.style.top = item.y + 'px';
+    });
+
+    // Check for items hitting the floor
+    const fallen = s.items.filter(item => item.y > s.arenaH - 40);
+    if (fallen.length > 0) {
+      fallen.forEach(item => {
+        item.el.remove();
+        s.lives -= 1;
+        this._toast(`✗ MISSED: ${item.data.text}`, 'miss');
+        SFX.wrong();
+      });
+      s.items = s.items.filter(item => item.y <= s.arenaH - 40);
+      renderHearts('pii-lives', s.lives, 3);
+      if (s.lives <= 0) {
+        this.gameOver();
+        return;
+      }
+    }
+    this.raf = requestAnimationFrame(() => this._loop());
+  },
+  // Sort the top-most active item
+  classify(type) {
+    const s = this.state;
+    if (!s || s.paused) return;
+    if (s.items.length === 0) return;
+    // Top-most = lowest y (smallest y value = highest on screen, but "lowest in the list" means most fallen)
+    // Actually we want the item that's CLOSEST to the bottom (highest y) since that's the most urgent
+    let target = s.items[0];
+    for (const it of s.items) if (it.y > target.y) target = it;
+
+    const correct = (target.data.type === type);
+    if (correct) {
+      const speed = Math.max(0, 8000 - (performance.now() - target.spawnedAt));
+      const speedBonus = Math.floor(speed / 80);
+      const gained = 100 + speedBonus + (s.level - 1) * 20;
+      s.score += gained;
+      s.sorted += 1;
+      target.el.classList.add('matched-' + type);
+      this._toast(`✓ +${gained}`, 'right');
+      SFX.correct();
+      // remove with little animation
+      target.el.style.transition = 'all 0.25s ease-out';
+      target.el.style.opacity = '0';
+      target.el.style.transform = 'scale(0.6)';
+      setTimeout(() => target.el.remove(), 250);
+      s.items = s.items.filter(it => it !== target);
+      // level up every 8 sorted
+      if (s.sorted % 8 === 0) {
+        s.level += 1;
+        s.spawnInterval = Math.max(700, s.spawnInterval - 200);
+        s.fallSpeed = Math.min(1.4, s.fallSpeed + 0.08);
+        this._toast(`▸ LEVEL ${s.level} ◂`, 'right');
+      }
+    } else {
+      s.lives -= 1;
+      this._toast(`✗ "${target.data.text}" was ${this._typeName(target.data.type)}`, 'miss');
+      // remove the wrong-classified item too so game flows
+      target.el.classList.add('matched-' + target.data.type);
+      target.el.style.transition = 'all 0.4s';
+      target.el.style.opacity = '0';
+      setTimeout(() => target.el.remove(), 400);
+      s.items = s.items.filter(it => it !== target);
+      SFX.wrong();
+      if (s.lives <= 0) { this.gameOver(); return; }
+    }
+    this.render();
+  },
+  _typeName(t) { return t === 'pii' ? 'PII' : (t === 'not' ? 'NOT PII' : 'DEPENDS'); },
+  _toast(msg, kind) {
+    const t = document.getElementById('pii-toast');
+    t.textContent = msg;
+    t.className = 'pii-toast show ' + kind;
+    if (this.toastTimeout) clearTimeout(this.toastTimeout);
+    this.toastTimeout = setTimeout(() => { t.classList.remove('show'); }, 1400);
+  },
+  render() {
+    const s = this.state;
+    document.getElementById('pii-score').textContent = s.score.toLocaleString();
+    document.getElementById('pii-level').textContent = s.level;
+    document.getElementById('pii-sorted').textContent = s.sorted;
+    renderHearts('pii-lives', s.lives, 3);
+  },
+  gameOver() {
+    this.state.paused = true;
+    this.stop();
+    SFX.gameOver();
+    // clear remaining
+    const arena = document.getElementById('pii-arena');
+    arena.querySelectorAll('.pii-item').forEach(el => el.remove());
+    document.getElementById('pii-play').style.display = 'none';
+    document.getElementById('pii-over').style.display = 'block';
+    document.getElementById('pii-final').textContent = this.state.score.toLocaleString();
+    document.getElementById('pii-stat-sorted').textContent = this.state.sorted;
+    document.getElementById('pii-stat-level').textContent = this.state.level;
+    const isBest = HiScore.set('pii', this.state.score);
+    document.getElementById('pii-best').innerHTML = isBest ? '<div class="new-best">✦ NEW HIGH SCORE ✦</div>' : '<div style="font-family:VT323; font-size:18px; color:var(--ink-dim); margin: 10px 0 22px;">Best: ' + HiScore.get('pii').toLocaleString() + '</div>';
+    refreshHighScores();
+  }
+};
+
+
+/* =====================================================================
+   GAME 5: CIPHER STRIKE
+   ===================================================================== */
+const CIPHER_WORDS = [
+  // 4 letters
+  'CODE','BYTE','LOOP','LIST','FROG','NODE','HASH','GRID','LINK','PORT','RISK','PASS','ROOT','HACK','TYPE','TEST','BUGS','DATA','HALT','STAR',
+  // 5 letters
+  'CYBER','PYTHON','TRACE','LOGIC','ARRAY','CRYPT','VIRUS','PHISH','TRUST','PROXY','LATER','PRINT','MOUSE','LIGHT','SHIFT','ALPHA','MAGIC','DREAM','PEACE','SAFE','SHARK','BREAK','CLOUD','LASER','FALCON',
+  // 6 letters
+  'SECURE','BINARY','SCRIPT','PACKET','BACKUP','SERVER','CIPHER','ROUTER','MEMORY','MODULE','ARCADE','ATTACK','ENCODE','MASTER','PUBLIC','SHIELD','OUTPUT','SCREEN','BUFFER','THREAT','TWEETS','ROCKET','TURTLE','GADGET',
+  // 7-8 letters
+  'COMPUTER','NETWORK','DECRYPT','MACHINE','HACKING','PROGRAM','MALWARE','PHISHING','PASSWORD','FIREWALL','KEYBOARD','SOFTWARE','HARDWARE','INTERNET','VARIABLE','FUNCTION','DATABASE',
+];
+
+const Cipher = {
+  state: null,
+  timer: null,
+  keyHandler: null,
+
+  start() {
+    SFX.start();
+    this.state = {
+      score: 0,
+      lives: 3,
+      solved: 0,
+      currentPlain: '',
+      currentCipher: '',
+      currentShift: 0,
+      timeLeft: 0,
+      timeMax: 0,
+      qStart: 0,
+      locked: false,
+    };
+    document.getElementById('cipher-title').style.display = 'none';
+    document.getElementById('cipher-over').style.display = 'none';
+    document.getElementById('cipher-play').style.display = 'block';
+    this._installKeys();
+    this.render();
+    this.nextWord();
+  },
+  stop() {
+    if (this.timer) { clearInterval(this.timer); this.timer = null; }
+    if (this.keyHandler) {
+      const inp = document.getElementById('cipher-input');
+      if (inp) inp.removeEventListener('keydown', this.keyHandler);
+      this.keyHandler = null;
+    }
+  },
+  _installKeys() {
+    const inp = document.getElementById('cipher-input');
+    if (this.keyHandler) inp.removeEventListener('keydown', this.keyHandler);
+    this.keyHandler = (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        this.submit();
+      }
+    };
+    inp.addEventListener('keydown', this.keyHandler);
+  },
+  _shift(text, by) {
+    return text.replace(/[A-Z]/g, c => {
+      const code = ((c.charCodeAt(0) - 65 + by + 26 * 10) % 26) + 65;
+      return String.fromCharCode(code);
+    });
+  },
+  nextWord() {
+    const s = this.state;
+    if (!s) return;
+    s.currentPlain = CIPHER_WORDS[Math.floor(Math.random() * CIPHER_WORDS.length)];
+    // Difficulty: longer word + larger shift = harder. Choose shift 1-25.
+    s.currentShift = 1 + Math.floor(Math.random() * 25);
+    s.currentCipher = this._shift(s.currentPlain, s.currentShift);
+
+    // Time limit scales with word length (more letters = more time)
+    const baseTime = 7000 + s.currentPlain.length * 1200;
+    const speedup = Math.max(0.55, 1 - (s.solved * 0.05));
+    s.timeMax = Math.max(4000, baseTime * speedup);
+    s.timeLeft = s.timeMax;
+    s.qStart = performance.now();
+    s.locked = false;
+
+    document.getElementById('cipher-shift').textContent = `SHIFT: +${s.currentShift}`;
+    document.getElementById('cipher-cipher').textContent = s.currentCipher;
+    document.getElementById('cipher-input').value = '';
+    document.getElementById('cipher-input').focus();
+    document.getElementById('cipher-feedback').textContent = '\u00a0';
+    document.getElementById('cipher-feedback').className = 'cipher-feedback';
+
+    if (this.timer) clearInterval(this.timer);
+    this.timer = setInterval(() => this._tick(), 100);
+  },
+  _tick() {
+    const s = this.state;
+    if (!s || s.locked) return;
+    s.timeLeft -= 100;
+    const pct = Math.max(0, (s.timeLeft / s.timeMax) * 100);
+    const fill = document.getElementById('cipher-timer');
+    if (fill) fill.style.width = pct + '%';
+    if (s.timeLeft <= 0) {
+      this._timeUp();
+    }
+  },
+  _timeUp() {
+    const s = this.state;
+    s.locked = true;
+    if (this.timer) { clearInterval(this.timer); this.timer = null; }
+    s.lives -= 1;
+    SFX.wrong();
+    document.getElementById('cipher-feedback').className = 'cipher-feedback miss';
+    document.getElementById('cipher-feedback').textContent = `⏱ TIME UP — answer was: ${s.currentPlain}`;
+    renderHearts('cipher-lives', s.lives, 3);
+    if (s.lives <= 0) {
+      setTimeout(() => this.gameOver(), 1600);
+    } else {
+      setTimeout(() => this.nextWord(), 1800);
+    }
+  },
+  submit() {
+    const s = this.state;
+    if (!s || s.locked) return;
+    const guess = (document.getElementById('cipher-input').value || '').toUpperCase().trim();
+    if (!guess) return;
+    s.locked = true;
+    if (this.timer) { clearInterval(this.timer); this.timer = null; }
+
+    const correct = (guess === s.currentPlain);
+    if (correct) {
+      const took = (performance.now() - s.qStart);
+      const speedBonus = Math.floor(Math.max(0, s.timeMax - took) / 50);
+      const lengthBonus = s.currentPlain.length * 20;
+      const gained = 100 + speedBonus + lengthBonus;
+      s.score += gained;
+      s.solved += 1;
+      document.getElementById('cipher-feedback').className = 'cipher-feedback right';
+      document.getElementById('cipher-feedback').textContent = `✓ +${gained} (${s.currentPlain})`;
+      SFX.correct();
+      setTimeout(() => this.nextWord(), 900);
+    } else {
+      s.lives -= 1;
+      document.getElementById('cipher-feedback').className = 'cipher-feedback miss';
+      document.getElementById('cipher-feedback').textContent = `✗ "${guess}" wrong — was ${s.currentPlain}`;
+      SFX.wrong();
+      renderHearts('cipher-lives', s.lives, 3);
+      if (s.lives <= 0) {
+        setTimeout(() => this.gameOver(), 1500);
+      } else {
+        setTimeout(() => this.nextWord(), 1500);
+      }
+    }
+    this.render();
+  },
+  render() {
+    const s = this.state;
+    if (!s) return;
+    document.getElementById('cipher-score').textContent = s.score.toLocaleString();
+    document.getElementById('cipher-solved').textContent = s.solved;
+    renderHearts('cipher-lives', s.lives, 3);
+  },
+  gameOver() {
+    this.stop();
+    SFX.gameOver();
+    document.getElementById('cipher-play').style.display = 'none';
+    document.getElementById('cipher-over').style.display = 'block';
+    document.getElementById('cipher-final').textContent = this.state.score.toLocaleString();
+    document.getElementById('cipher-stat-solved').textContent = this.state.solved;
+    const isBest = HiScore.set('cipher', this.state.score);
+    document.getElementById('cipher-best').innerHTML = isBest ? '<div class="new-best">✦ NEW HIGH SCORE ✦</div>' : '<div style="font-family:VT323; font-size:18px; color:var(--ink-dim); margin: 10px 0 22px;">Best: ' + HiScore.get('cipher').toLocaleString() + '</div>';
+    refreshHighScores();
+  }
+};
+
+
+/* =====================================================================
+   GAME 6: PHISH PHINDER
+   ===================================================================== */
+// Each email has flagged segments — the user must click them to mark.
+// Format: HTML with <span class="phish-flag" data-id="X">...</span> wrapping flags.
+const PHISH_EMAILS = [
+  {
+    from: '<span class="phish-flag" data-id="1">support@netfllix-billing.com</span>',
+    fromHint: 'Lookalike domain (netfllix has 2 L\'s)',
+    to: 'student@apacademy.org',
+    subject: '<span class="phish-flag" data-id="2">URGENT: Your account will be CLOSED in 24 hours!!!</span>',
+    body: `<p>Dear Customer,</p>
+<p>We have detected <span class="phish-flag" data-id="3">unusual activity</span> on your Netflix account. Your account will be permanently <span class="phish-flag" data-id="4">terminated within 24 hours</span> unless you verify your payment information immediately.</p>
+<p><span class="phish-flag" data-id="5">Click here to verify: http://netflix-secure-login.suspicious-site.ru/verify</span></p>
+<p>Failure to act will result in loss of all your content and a <span class="phish-flag" data-id="6">$199 cancellation fee</span>.</p>
+<p>Sincerly,<br>Netflix <span class="phish-flag" data-id="7">Custmer</span> Service</p>`,
+    flagsExplain: {
+      1: 'Misspelled domain "netfllix" (real Netflix uses netflix.com)',
+      2: 'Urgency + ALL CAPS + multiple exclamation marks',
+      3: 'Vague threat with no specifics',
+      4: 'Artificial deadline pressure',
+      5: 'Suspicious URL — wrong domain, .ru country, unsecured http',
+      6: 'Fake fee threat to scare you into clicking',
+      7: 'Typos in "Sincerly" and "Custmer" — real companies proofread',
+    },
+    total: 7,
+  },
+  {
+    from: '<span class="phish-flag" data-id="1">prince.adewale.officialgov@gmail.com</span>',
+    fromHint: 'Personal Gmail claiming to be government',
+    to: 'you@apacademy.org',
+    subject: 'CONFIDENTIAL BUSINESS PROPOSAL — $25 MILLION',
+    body: `<p>Greetings my dear friend,</p>
+<p>I am Prince Adewale, son of the late king of Nigeria. I have <span class="phish-flag" data-id="2">$25,000,000 USD</span> in a frozen bank account that I cannot access without your help.</p>
+<p>I need your <span class="phish-flag" data-id="3">bank account number, full legal name, and a copy of your driver's license</span> so I can transfer the funds. In exchange, you will receive <span class="phish-flag" data-id="4">30% of the total ($7.5 million)</span>.</p>
+<p>This must be kept <span class="phish-flag" data-id="5">absolutely SECRET</span> — do not tell your family, friends, or any officials.</p>
+<p>Please respond within <span class="phish-flag" data-id="6">48 hours</span> or this opportunity will be lost forever.</p>
+<p>God bless,<br>Prince Adewale</p>`,
+    flagsExplain: {
+      1: 'Personal email account claiming to be a government official',
+      2: 'Too good to be true — huge sums of money for nothing',
+      3: 'Asking for sensitive PII and financial info',
+      4: '"30% reward" — classic advance-fee scam payout',
+      5: '"Keep it secret" — isolation tactic to prevent you asking for help',
+      6: 'Time pressure (48 hours)',
+    },
+    total: 6,
+  },
+  {
+    from: '<span class="phish-flag" data-id="1">it-helpdesk@apa-academy-it.net</span>',
+    fromHint: 'Suspicious domain — real APA email is @apacademy.org',
+    to: 'student@apacademy.org',
+    subject: 'Mailbox storage 99% full — action required',
+    body: `<p>Hello,</p>
+<p>Our records show your mailbox is <span class="phish-flag" data-id="2">99% full</span> and incoming messages are being blocked.</p>
+<p><span class="phish-flag" data-id="3">Click below to upgrade your storage for free:</span></p>
+<p style="background:#eee;padding:8px;"><span class="phish-flag" data-id="4">http://bit.ly/apa-mail-upgrade-2026</span></p>
+<p>You will be asked to <span class="phish-flag" data-id="5">re-enter your school password</span> to confirm your identity. This is normal IT procedure.</p>
+<p>If you do not act within <span class="phish-flag" data-id="6">3 hours</span>, your account will be locked.</p>
+<p>Thank you,<br>APA IT Helpdesk</p>`,
+    flagsExplain: {
+      1: 'Wrong domain — apa-academy-it.net is NOT apacademy.org',
+      2: 'Generic scary number to create panic',
+      3: 'Vague call to action without context',
+      4: 'Shortened URL hides the real destination',
+      5: 'NEVER asked to re-enter password via email link — major red flag',
+      6: 'Artificial urgency (3 hours)',
+    },
+    total: 6,
+  },
+  {
+    from: 'Mr. Hetzer <<span class="phish-flag" data-id="1">r.hetzer.principal@protonmail.com</span>>',
+    fromHint: 'Wrong email — real principal uses school domain',
+    to: 'omar.teacher@apacademy.org',
+    subject: 'Quick favor — are you free?',
+    body: `<p>Hi,</p>
+<p>I'm in a meeting and can't talk on the phone. I need a quick favor — are you available right now?</p>
+<p>I need you to <span class="phish-flag" data-id="2">purchase $500 in Apple gift cards</span> for a board member's appreciation gift. <span class="phish-flag" data-id="3">I'll reimburse you tonight.</span></p>
+<p>Send me the gift card codes by reply email as soon as you have them. <span class="phish-flag" data-id="4">Time-sensitive</span> — please don't tell anyone, I want it to be a surprise.</p>
+<p>Thanks!<br>Ryan<br><span class="phish-flag" data-id="5">Sent from my iPhone</span></p>`,
+    flagsExplain: {
+      1: 'Email is from protonmail.com, not apacademy.org — domain spoofing',
+      2: 'Gift card requests are the #1 sign of a Business Email Compromise scam',
+      3: '"I\'ll reimburse you" — vague promise of money',
+      4: 'Urgency to prevent you from verifying',
+      5: '"Sent from my iPhone" used to excuse weird tone or typos',
+    },
+    total: 5,
+  },
+];
+
+const Phish = {
+  state: null,
+  timer: null,
+
+  start() {
+    SFX.start();
+    this.state = {
+      score: 0,
+      idx: 0,
+      foundIds: new Set(),
+      timeLeft: 45,
+      submitted: false,
+      totalFound: 0,
+      emailsCleared: 0,
+    };
+    document.getElementById('phish-title').style.display = 'none';
+    document.getElementById('phish-over').style.display = 'none';
+    document.getElementById('phish-play').style.display = 'block';
+    this.render();
+  },
+  stop() {
+    if (this.timer) { clearInterval(this.timer); this.timer = null; }
+  },
+  render() {
+    const s = this.state;
+    if (!s) return;
+    if (s.idx >= PHISH_EMAILS.length) { this.gameOver(); return; }
+    const email = PHISH_EMAILS[s.idx];
+    s.foundIds = new Set();
+    s.submitted = false;
+    s.timeLeft = 45;
+
+    document.getElementById('phish-q').textContent = (s.idx + 1) + '/' + PHISH_EMAILS.length;
+    document.getElementById('phish-found').textContent = '0/' + email.total;
+    document.getElementById('phish-remain').textContent = email.total + ' to find';
+    document.getElementById('phish-time').textContent = s.timeLeft;
+    document.getElementById('phish-score').textContent = s.score.toLocaleString();
+    document.getElementById('phish-result').innerHTML = '';
+    document.getElementById('phish-submit').style.display = 'inline-block';
+    document.getElementById('phish-next').style.display = 'none';
+
+    const host = document.getElementById('phish-email-host');
+    host.innerHTML = `<div class="phish-email">
+      <div class="email-header">
+        <div><span class="lab">FROM:</span> ${email.from}</div>
+        <div><span class="lab">TO:</span> ${email.to}</div>
+        <div><span class="lab">SUBJECT:</span> ${email.subject}</div>
+      </div>
+      <div class="email-body">${email.body}</div>
+    </div>`;
+
+    // Wire up clicks
+    host.querySelectorAll('.phish-flag').forEach(el => {
+      el.addEventListener('click', () => this._toggleFlag(el));
+    });
+
+    // Timer
+    if (this.timer) clearInterval(this.timer);
+    this.timer = setInterval(() => this._tick(), 1000);
+  },
+  _toggleFlag(el) {
+    const s = this.state;
+    if (s.submitted) return;
+    if (el.classList.contains('found')) return; // can't unmark in this version
+    el.classList.add('found');
+    s.foundIds.add(el.dataset.id);
+    SFX.tick();
+    const email = PHISH_EMAILS[s.idx];
+    document.getElementById('phish-found').textContent = s.foundIds.size + '/' + email.total;
+    document.getElementById('phish-remain').textContent = (email.total - s.foundIds.size) + ' to find';
+    if (s.foundIds.size === email.total) {
+      // Auto submit when all found — bonus
+      this.submit(true);
+    }
+  },
+  _tick() {
+    const s = this.state;
+    if (!s || s.submitted) return;
+    s.timeLeft -= 1;
+    document.getElementById('phish-time').textContent = s.timeLeft;
+    if (s.timeLeft <= 5) SFX.tick();
+    if (s.timeLeft <= 0) this.submit(false);
+  },
+  submit(allFound = false) {
+    const s = this.state;
+    if (s.submitted) return;
+    s.submitted = true;
+    if (this.timer) { clearInterval(this.timer); this.timer = null; }
+
+    const email = PHISH_EMAILS[s.idx];
+    const found = s.foundIds.size;
+    const missed = email.total - found;
+    const earnedFlags = found * 80;
+    const allBonus = (found === email.total) ? 200 : 0;
+    const timeBonus = (found === email.total) ? Math.max(0, s.timeLeft * 8) : 0;
+    const gained = earnedFlags + allBonus + timeBonus;
+    s.score += gained;
+    s.totalFound += found;
+    if (found === email.total) s.emailsCleared += 1;
+
+    document.getElementById('phish-score').textContent = s.score.toLocaleString();
+    document.getElementById('phish-submit').style.display = 'none';
+    document.getElementById('phish-next').style.display = 'inline-block';
+
+    // Mark missed flags
+    document.querySelectorAll('.phish-flag').forEach(el => {
+      if (!s.foundIds.has(el.dataset.id)) {
+        el.style.background = 'rgba(255, 200, 0, 0.5)';
+        el.style.border = '2px dashed #ffaa00';
+        el.style.padding = '0px 2px';
+      }
+    });
+
+    let resultHtml = '';
+    if (found === email.total) {
+      resultHtml += `<div class="phish-result-banner win">✓ ALL ${email.total} FLAGS CAUGHT — +${gained}</div>`;
+      SFX.combo();
+    } else {
+      resultHtml += `<div class="phish-result-banner fail">CAUGHT ${found}/${email.total} — +${gained}</div>`;
+      SFX.wrong();
+    }
+    // Show explanations of all flags
+    resultHtml += '<div style="margin-top:14px; background:var(--bg-deep); border:1px solid var(--line); border-radius:4px; padding:14px 18px;">';
+    resultHtml += '<div style="font-family:Press Start 2P; font-size:10px; color:var(--cyan); letter-spacing:0.05em; margin-bottom:10px;">▸ DEBRIEF: All flags in this email</div>';
+    Object.entries(email.flagsExplain).forEach(([id, why]) => {
+      const status = s.foundIds.has(id) ? '<span style="color:var(--green);">✓</span>' : '<span style="color:var(--orange);">○</span>';
+      resultHtml += `<div style="font-family:VT323; font-size:17px; margin: 4px 0; color:var(--ink);">${status} ${why}</div>`;
+    });
+    resultHtml += '</div>';
+    document.getElementById('phish-result').innerHTML = resultHtml;
+  },
+  next() {
+    this.state.idx += 1;
+    if (this.state.idx >= PHISH_EMAILS.length) {
+      this.gameOver();
+    } else {
+      this.render();
+    }
+  },
+  gameOver() {
+    this.stop();
+    SFX.gameOver();
+    document.getElementById('phish-play').style.display = 'none';
+    document.getElementById('phish-over').style.display = 'block';
+    document.getElementById('phish-final').textContent = this.state.score.toLocaleString();
+    document.getElementById('phish-stat-found').textContent = this.state.totalFound;
+    document.getElementById('phish-stat-emails').textContent = this.state.emailsCleared;
+    const isBest = HiScore.set('phish', this.state.score);
+    document.getElementById('phish-best').innerHTML = isBest ? '<div class="new-best">✦ NEW HIGH SCORE ✦</div>' : '<div style="font-family:VT323; font-size:18px; color:var(--ink-dim); margin: 10px 0 22px;">Best: ' + HiScore.get('phish').toLocaleString() + '</div>';
+    refreshHighScores();
+  }
+};
+
+
+/* =====================================================================
+   GAME 7: CIA TRIAD RAPID
+   ===================================================================== */
+const CIA_SCENARIOS = [
+  // Confidentiality — info exposed/leaked/stolen but not changed
+  { s: 'A hospital\'s patient records are leaked online.', a: 'C' },
+  { s: 'Hackers steal your school\'s student grade database.', a: 'C' },
+  { s: 'A nosy classmate reads someone else\'s private DMs.', a: 'C' },
+  { s: 'Credit card numbers stolen from a retailer\'s servers.', a: 'C' },
+  { s: 'Someone shoulder-surfs your password while you type.', a: 'C' },
+  { s: 'A USB drive with employee SSNs is lost.', a: 'C' },
+  { s: 'Spy malware reads your private chats.', a: 'C' },
+  { s: 'Wi-Fi sniffer captures unencrypted traffic at a café.', a: 'C' },
+  { s: 'Your medical info is sold to advertisers.', a: 'C' },
+  { s: 'A breach leaks 50 million users\' email addresses.', a: 'C' },
+
+  // Integrity — data is altered/tampered/corrupted
+  { s: 'A virus corrupts a bank\'s transaction records.', a: 'I' },
+  { s: 'A student edits the school server to change their grade from C to A.', a: 'I' },
+  { s: 'Ransomware encrypts and modifies your files.', a: 'I' },
+  { s: 'A hacker rewrites a news site article to spread fake news.', a: 'I' },
+  { s: 'Lab results are silently changed before reaching the doctor.', a: 'I' },
+  { s: 'Someone modifies a Wikipedia article to add false info.', a: 'I' },
+  { s: 'A malware payload alters the contents of a software update.', a: 'I' },
+  { s: 'Election results are tampered with before being reported.', a: 'I' },
+  { s: 'A hacker swaps the totals on a school fundraiser tracker.', a: 'I' },
+  { s: 'Code in a GitHub repo is silently modified by an attacker.', a: 'I' },
+
+  // Availability — system is down/blocked/destroyed
+  { s: 'A DDoS attack crashes the school website on enrollment day.', a: 'A' },
+  { s: 'Ransomware locks all school computers during finals week.', a: 'A' },
+  { s: 'Someone cuts the internet cable to a server room.', a: 'A' },
+  { s: 'A hacker floods a video game server with fake traffic.', a: 'A' },
+  { s: 'A power surge takes down the data center.', a: 'A' },
+  { s: 'A virus deletes critical files needed for the website.', a: 'A' },
+  { s: 'You can\'t log in because the auth server is offline.', a: 'A' },
+  { s: 'A flood damages the office and disables the network.', a: 'A' },
+  { s: 'Botnet jams a hospital\'s appointment system.', a: 'A' },
+  { s: 'Critical software update fails — the app won\'t open.', a: 'A' },
+  { s: 'Lost backup tapes mean records can\'t be restored.', a: 'A' },
+];
+
+const CIA = {
+  state: null,
+  timer: null,
+  keyHandler: null,
+
+  start() {
+    SFX.start();
+    this.state = {
+      score: 0,
+      combo: 0,
+      bestCombo: 0,
+      timeLeft: 60,
+      solved: 0,
+      correct: 0,
+      queue: shuffle(CIA_SCENARIOS),
+      idx: 0,
+      locked: false,
+    };
+    document.getElementById('cia-title').style.display = 'none';
+    document.getElementById('cia-over').style.display = 'none';
+    document.getElementById('cia-play').style.display = 'block';
+    this._installKeys();
+    this.render();
+    this.next();
+    if (this.timer) clearInterval(this.timer);
+    this.timer = setInterval(() => this._tick(), 1000);
+  },
+  stop() {
+    if (this.timer) { clearInterval(this.timer); this.timer = null; }
+    if (this.keyHandler) { document.removeEventListener('keydown', this.keyHandler); this.keyHandler = null; }
+  },
+  _installKeys() {
+    if (this.keyHandler) document.removeEventListener('keydown', this.keyHandler);
+    this.keyHandler = (e) => {
+      if (!this.state || this.state.locked) return;
+      const k = e.key.toUpperCase();
+      if (k === 'C' || k === 'I' || k === 'A') this.guess(k);
+    };
+    document.addEventListener('keydown', this.keyHandler);
+  },
+  _tick() {
+    const s = this.state;
+    if (!s) return;
+    s.timeLeft -= 1;
+    document.getElementById('cia-time').textContent = s.timeLeft;
+    if (s.timeLeft <= 5) SFX.tick();
+    if (s.timeLeft <= 0) this.gameOver();
+  },
+  next() {
+    const s = this.state;
+    if (!s) return;
+    if (s.idx >= s.queue.length) s.queue = shuffle(s.queue);
+    const q = s.queue[s.idx % s.queue.length];
+    s.current = q;
+    s.locked = false;
+    document.getElementById('cia-scenario').textContent = q.s;
+    document.getElementById('cia-feedback').textContent = '\u00a0';
+    document.getElementById('cia-feedback').className = 'cia-feedback';
+    document.querySelectorAll('.cia-btn').forEach(b => {
+      b.classList.remove('flash-right', 'flash-wrong');
+    });
+  },
+  guess(letter) {
+    const s = this.state;
+    if (!s || s.locked) return;
+    s.locked = true;
+    const q = s.current;
+    const correct = (letter === q.a);
+    const btn = document.querySelector(`.cia-btn[data-c="${letter}"]`);
+    if (correct) {
+      s.combo += 1;
+      if (s.combo > s.bestCombo) s.bestCombo = s.combo;
+      const comboBonus = s.combo * 25;
+      const gained = 100 + comboBonus;
+      s.score += gained;
+      s.solved += 1;
+      s.correct += 1;
+      btn.classList.add('flash-right');
+      const fb = document.getElementById('cia-feedback');
+      fb.className = 'cia-feedback right';
+      fb.textContent = `✓ +${gained}` + (s.combo > 1 ? ` (combo x${s.combo})` : '');
+      SFX.correct();
+      if (s.combo > 0 && s.combo % 5 === 0) SFX.combo();
+    } else {
+      s.combo = 0;
+      btn.classList.add('flash-wrong');
+      // also flash the right one
+      document.querySelector(`.cia-btn[data-c="${q.a}"]`).classList.add('flash-right');
+      const fb = document.getElementById('cia-feedback');
+      fb.className = 'cia-feedback miss';
+      const fullName = q.a === 'C' ? 'Confidentiality' : (q.a === 'I' ? 'Integrity' : 'Availability');
+      fb.textContent = `✗ Was ${fullName}`;
+      SFX.wrong();
+    }
+    document.getElementById('cia-score').textContent = s.score.toLocaleString();
+    document.getElementById('cia-combo').textContent = 'x' + (s.combo + 1);
+    document.getElementById('cia-solved').textContent = s.solved;
+    s.idx += 1;
+    setTimeout(() => this.next(), correct ? 600 : 1100);
+  },
+  render() {
+    const s = this.state;
+    if (!s) return;
+    document.getElementById('cia-score').textContent = s.score.toLocaleString();
+    document.getElementById('cia-combo').textContent = 'x' + (s.combo + 1);
+    document.getElementById('cia-time').textContent = s.timeLeft;
+    document.getElementById('cia-solved').textContent = s.solved;
+  },
+  gameOver() {
+    this.stop();
+    SFX.gameOver();
+    document.getElementById('cia-play').style.display = 'none';
+    document.getElementById('cia-over').style.display = 'block';
+    document.getElementById('cia-final').textContent = this.state.score.toLocaleString();
+    document.getElementById('cia-stat-correct').textContent = this.state.correct;
+    document.getElementById('cia-stat-combo').textContent = 'x' + (this.state.bestCombo || 1);
+    const isBest = HiScore.set('cia', this.state.score);
+    document.getElementById('cia-best').innerHTML = isBest ? '<div class="new-best">✦ NEW HIGH SCORE ✦</div>' : '<div style="font-family:VT323; font-size:18px; color:var(--ink-dim); margin: 10px 0 22px;">Best: ' + HiScore.get('cia').toLocaleString() + '</div>';
+    refreshHighScores();
+  }
+};
+
+</script>
+
+</body>
+</html>
